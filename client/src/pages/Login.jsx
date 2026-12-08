@@ -11,12 +11,13 @@ import {
 } from "lucide-react";
 
 import AuthLayout from "../layouts/AuthLayout";
-import API from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -64,22 +65,14 @@ function Login() {
     setIsSubmitting(true);
 
     try {
-      const response = await API.post("/auth/login", {
-        email: formData.email.trim(),
-        password: formData.password,
-      });
-      const token = response.data.access_token;
-
-      if (formData.rememberMe) {
-        localStorage.setItem("access_token", token);
-        sessionStorage.removeItem("access_token");
-      } else {
-        sessionStorage.setItem("access_token", token);
-        localStorage.removeItem("access_token");
-      }
+      const user = await login(
+        formData.email.trim(),
+        formData.password,
+        formData.rememberMe,
+      );
 
       toast.success("Signed in successfully!");
-      navigate("/citizen/dashboard");
+      navigate(user.role === "citizen" ? "/citizen/dashboard" : `/${user.role}/dashboard`);
     } catch (error) {
       const message =
         error.response?.data?.detail ||

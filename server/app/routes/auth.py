@@ -57,7 +57,7 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
         User.email == user.email
     ).first()
 
-    if not existing_user:
+    if not existing_user or not existing_user.is_active:
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"
@@ -71,12 +71,6 @@ def login_user(user: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"
-        )
-
-    if not existing_user.is_active:
-        raise HTTPException(
-            status_code=403,
-            detail="Account is inactive"
         )
 
     # Generate JWT

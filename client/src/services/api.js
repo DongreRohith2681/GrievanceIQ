@@ -19,4 +19,16 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem("access_token");
+      sessionStorage.removeItem("access_token");
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 export default API;

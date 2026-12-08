@@ -1,19 +1,43 @@
-from fastapi import FastAPI
-from sqlalchemy import text
+from contextlib import asynccontextmanager
+import logging
 
-from app.database import engine, Base
-from app.models import User
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import Base, engine
 from app.routes.auth import router as auth_router
 
-Base.metadata.create_all(bind=engine)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        Base.metadata.create_all(bind=engine)
+    except SQLAlchemyError:
+        logger.warning(
+            "PostgreSQL is unavailable. Start PostgreSQL before using database endpoints."
+        )
+    yield
+
 
 app = FastAPI(
     title="CivicFix API",
     description="Smart Civic Complaint Management System",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
-# Register authentication routes
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(auth_router)
 
 
@@ -32,14 +56,6 @@ def database_test():
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-
-        return {
-            "message": "PostgreSQL connected successfully!",
-            "status": "healthy"
-        }
-
-    except Exception as e:
-        return {
-            "message": "Database connection failed",
-            "error": str(e)
-        }
+        return {"message": "PostgreSQL connected successfully!", "status": "healthy"}
+    except Exception:
+        return {"message": "Database connection failed", "status": "unhealthy"}

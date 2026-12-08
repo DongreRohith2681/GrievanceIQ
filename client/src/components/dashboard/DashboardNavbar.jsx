@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, ChevronDown, Menu, Search, UserRound } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 function DashboardNavbar({ searchValue, onSearchChange, notifications, onMarkAllRead, onOpenNotifications, mobileMenuOpen }) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -8,6 +9,7 @@ function DashboardNavbar({ searchValue, onSearchChange, notifications, onMarkAll
   const profileRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const unreadCount = notifications.filter((item) => item.unread).length;
 
   const notificationsOpen = location.hash === "#notifications";
@@ -82,7 +84,7 @@ function DashboardNavbar({ searchValue, onSearchChange, notifications, onMarkAll
           </button>
           {profileOpen && <div className="absolute right-0 top-12 z-50 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
             <Link onClick={() => setProfileOpen(false)} to="/citizen/profile" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#102C46]"><UserRound size={16} /> My profile</Link>
-            <button type="button" onClick={() => { setProfileOpen(false); navigate("/login"); }} className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50">Log out</button>
+            <button type="button" onClick={() => { setProfileOpen(false); logout(); navigate("/login", { replace: true }); }} className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50">Log out</button>
           </div>}
         </div>
       </div>
