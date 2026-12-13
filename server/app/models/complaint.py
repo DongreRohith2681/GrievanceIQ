@@ -23,3 +23,7 @@ class Complaint(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
     user = relationship("User", back_populates="complaints")
+
+    @property
+    def image_url(self) -> str | None:
+        return None

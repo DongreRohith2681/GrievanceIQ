@@ -66,6 +66,11 @@ def recent_complaints(db: Session = Depends(get_db), user: User = Depends(get_cu
     return db.query(Complaint).filter(Complaint.user_id == user.id).order_by(Complaint.created_at.desc()).limit(5).all()
 
 
+@router.get("/my", response_model=list[ComplaintResponse])
+def my_complaints(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return db.query(Complaint).filter(Complaint.user_id == user.id).order_by(Complaint.created_at.desc()).all()
+
+
 @router.get("/", response_model=list[ComplaintResponse])
 def list_complaints(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     query = db.query(Complaint)

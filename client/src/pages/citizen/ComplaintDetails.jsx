@@ -6,7 +6,10 @@ import { ArrowLeft, CalendarDays, MapPin, Tag } from "lucide-react";
 import { formatComplaintDate } from "../../data/citizenDashboard";
 
 const statusTones = {
+  Submitted: "bg-amber-50 text-amber-700",
   Pending: "bg-amber-50 text-amber-700",
+  "Under Review": "bg-violet-50 text-violet-700",
+  Assigned: "bg-indigo-50 text-indigo-700",
   "In Progress": "bg-blue-50 text-blue-700",
   Resolved: "bg-emerald-50 text-emerald-700",
   Rejected: "bg-rose-50 text-rose-700",
@@ -45,7 +48,7 @@ function ComplaintDetails() {
             <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4 sm:col-span-2"><MapPin size={17} className="mt-0.5 text-[#176B4D]" /><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Location</p><p className="mt-1 text-sm font-medium text-[#172B3A]">{complaint.location}</p>{complaint.coordinates && <><a href={`https://www.openstreetmap.org/?mlat=${complaint.coordinates.latitude}&mlon=${complaint.coordinates.longitude}#map=17/${complaint.coordinates.latitude}/${complaint.coordinates.longitude}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-[#176B4D] hover:underline">View selected area on OpenStreetMap</a></>}</div></div>
           </div>
           <section><h2 className="text-sm font-semibold text-[#172B3A]">Description</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{complaint.description || "No additional description was provided."}</p></section>
-          <section className="rounded-xl border border-[#176B4D]/15 bg-[#176B4D]/[0.04] p-4"><h2 className="text-sm font-semibold text-[#102C46]">Status update</h2><p className="mt-1 text-xs leading-5 text-slate-600">{complaint.status === "Resolved" ? "This issue has been marked as resolved in the sample tracker." : complaint.status === "Rejected" ? "This report was not accepted for municipal action in the sample tracker." : complaint.status === "In Progress" ? "A municipal team is currently working on this report." : "Your report is in the review queue. You’ll see updates here as its status changes."}</p></section>
+          <section className="rounded-xl border border-[#176B4D]/15 bg-[#176B4D]/[0.04] p-4"><h2 className="text-sm font-semibold text-[#102C46]">Status timeline</h2><div className="mt-4 space-y-3">{["Submitted", "Under Review", "Assigned", "In Progress", "Resolved"].map((stage) => <div key={stage} className="flex items-center gap-3 text-xs"><span className={`size-2.5 rounded-full ${stage === complaint.status || (stage === "Submitted" && complaint.status === "Pending") ? "bg-[#176B4D]" : "bg-slate-300"}`} /><span className={stage === complaint.status ? "font-semibold text-[#176B4D]" : "text-slate-500"}>{stage}</span></div>)}{complaint.status === "Rejected" && <div className="flex items-center gap-3 text-xs font-semibold text-rose-600"><span className="size-2.5 rounded-full bg-rose-500" />Rejected</div>}</div><p className="mt-4 text-xs leading-5 text-slate-600">The current status is supplied by the CivicFix backend. Historical status timestamps are not available yet.</p></section>
         </div>
       </article>
       <p className="text-center text-xs text-slate-400">Status information is updated by the CivicFix review team.</p>
