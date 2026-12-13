@@ -12,7 +12,11 @@ import ComplaintDetails from "./pages/citizen/ComplaintDetails";
 import CitizenAccount from "./pages/citizen/CitizenAccount";
 import OfficerDashboard from "./pages/officer/OfficerDashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminComplaints from "./pages/admin/AdminComplaints";
+import AdminComplaintDetails from "./pages/admin/AdminComplaintDetails";
 import DashboardLayout from "./layouts/DashboardLayout";
+import AdminLayout from "./layouts/AdminLayout";
+import AdminUsers from "./pages/admin/AdminUsers";
 
 function App() {
   return (
@@ -38,9 +42,13 @@ function App() {
           <Route path="/officer/dashboard" element={<OfficerDashboard />} />
         </Route>
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/complaints" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<AdminDashboard />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="complaints" element={<AdminComplaints />} />
+            <Route path="complaints/:complaintId" element={<AdminComplaintDetails />} />
+            <Route path="users" element={<AdminUsers />} />
+          </Route>
         </Route>
       </Routes>
     </Router>

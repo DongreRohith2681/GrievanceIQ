@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.complaint import Complaint
+from app.models.complaint_history import ComplaintStatusHistory
 from app.models.user import User
 from app.schemas.complaint_schema import ComplaintCreate, ComplaintResponse, ComplaintUpdate
 from app.utils.dependencies import get_current_user
@@ -84,6 +85,14 @@ def get_complaint(complaint_id: str, db: Session = Depends(get_db), user: User =
     complaint = find_complaint(complaint_id, db)
     ensure_access(complaint, user)
     return complaint
+
+
+@router.get("/{complaint_id}/history")
+def complaint_history(complaint_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    complaint = find_complaint(complaint_id, db)
+    ensure_access(complaint, user)
+    rows = db.query(ComplaintStatusHistory, User.full_name).join(User, ComplaintStatusHistory.updated_by == User.id).filter(ComplaintStatusHistory.complaint_id == complaint.id).order_by(ComplaintStatusHistory.created_at.asc()).all()
+    return [{"previous_status": item.previous_status, "new_status": item.new_status, "updated_by": name, "remarks": item.remarks, "created_at": item.created_at} for item, name in rows]
 
 
 @router.put("/{complaint_id}", response_model=ComplaintResponse)

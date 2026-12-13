@@ -1,0 +1,99 @@
+from datetime import date, datetime, time
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models.complaint import Complaint
+from app.models.complaint_history import ComplaintStatusHistory
+from app.schemas.status_schema import StatusUpdate
+from app.models.user import User
+from app.utils.dependencies import require_admin
+
+router = APIRouter(prefix="/admin/complaints", tags=["Admin Complaints"])
+
+
+def complaint_payload(complaint: Complaint, citizen: User) -> dict:
+    return {
+        "complaint_id": complaint.complaint_id,
+        "title": complaint.title,
+        "description": complaint.description,
+        "category": complaint.category,
+        "status": complaint.status,
+        "location": complaint.location,
+        "image_url": complaint.image_url,
+        "created_at": complaint.created_at,
+        "updated_at": complaint.updated_at,
+        "citizen": {"id": citizen.id, "full_name": citizen.full_name, "email": citizen.email, "phone": citizen.phone},
+    }
+
+
+@router.get("")
+def list_admin_complaints(
+    search: str | None = None,
+    status: str | None = None,
+    category: str | None = None,
+    submitted_from: date | None = None,
+    submitted_to: date | None = None,
+    sort: str = Query("newest", pattern="^(newest|oldest)$"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    query = db.query(Complaint, User).join(User, Complaint.user_id == User.id)
+    if search:
+        term = f"%{search.strip()}%"
+        query = query.filter(or_(Complaint.complaint_id.ilike(term), Complaint.title.ilike(term), User.full_name.ilike(term), User.email.ilike(term)))
+    if status:
+        query = query.filter(Complaint.status == status)
+    if category:
+        query = query.filter(Complaint.category == category)
+    if submitted_from:
+        query = query.filter(Complaint.created_at >= submitted_from)
+    if submitted_to:
+        query = query.filter(Complaint.created_at < datetime.combine(submitted_to, time.max))
+    query = query.order_by(Complaint.created_at.desc() if sort == "newest" else Complaint.created_at.asc())
+    total = query.count()
+    rows = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {"items": [complaint_payload(complaint, citizen) for complaint, citizen in rows], "total": total, "page": page, "page_size": page_size, "pages": (total + page_size - 1) // page_size}
+
+
+@router.get("/{complaint_id}")
+def get_admin_complaint(complaint_id: str, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    row = db.query(Complaint, User).join(User, Complaint.user_id == User.id).filter(Complaint.complaint_id == complaint_id).first()
+    if row is None:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    return complaint_payload(*row)
+
+
+@router.patch("/{complaint_id}/status")
+def update_status(complaint_id: str, payload: StatusUpdate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    complaint = db.query(Complaint).filter(Complaint.complaint_id == complaint_id).first()
+    if complaint is None:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    if complaint.status == payload.status:
+        return {"message": "Status unchanged", "status": complaint.status}
+    history = ComplaintStatusHistory(complaint_id=complaint.id, previous_status=complaint.status, new_status=payload.status, updated_by=admin.id, remarks=payload.remarks)
+    complaint.status = payload.status
+    db.add(history)
+    try:
+        db.commit()
+        db.refresh(complaint)
+    except Exception:
+        db.rollback()
+        raise
+    return {"message": "Status updated", "status": complaint.status}
+
+
+@router.get("/{complaint_id}/history")
+def get_history(complaint_id: str, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    complaint = db.query(Complaint).filter(Complaint.complaint_id == complaint_id).first()
+    if complaint is None:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    rows = db.query(ComplaintStatusHistory, User.full_name).join(User, ComplaintStatusHistory.updated_by == User.id).filter(ComplaintStatusHistory.complaint_id == complaint.id).order_by(ComplaintStatusHistory.created_at.desc()).all()
+    return [{"previous_status": item.previous_status, "new_status": item.new_status, "updated_by": name, "remarks": item.remarks, "created_at": item.created_at} for item, name in rows]

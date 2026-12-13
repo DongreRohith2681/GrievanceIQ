@@ -19,10 +19,13 @@ function ComplaintDetails() {
   const { complaintId } = useParams();
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [history, setHistory] = useState([]);
 
   useEffect(() => {
-    API.get(`/complaints/${complaintId}`)
-      .then(({ data }) => setComplaint(data))
+    Promise.all([API.get(`/complaints/${complaintId}`), API.get(`/complaints/${complaintId}/history`)]).then(([complaintResponse, historyResponse]) => {
+        setComplaint(complaintResponse.data);
+        setHistory(historyResponse.data);
+      })
       .catch((error) => toast.error(error.response?.data?.detail || "Complaint not found."))
       .finally(() => setLoading(false));
   }, [complaintId]);
@@ -48,7 +51,7 @@ function ComplaintDetails() {
             <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4 sm:col-span-2"><MapPin size={17} className="mt-0.5 text-[#176B4D]" /><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Location</p><p className="mt-1 text-sm font-medium text-[#172B3A]">{complaint.location}</p>{complaint.coordinates && <><a href={`https://www.openstreetmap.org/?mlat=${complaint.coordinates.latitude}&mlon=${complaint.coordinates.longitude}#map=17/${complaint.coordinates.latitude}/${complaint.coordinates.longitude}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-[#176B4D] hover:underline">View selected area on OpenStreetMap</a></>}</div></div>
           </div>
           <section><h2 className="text-sm font-semibold text-[#172B3A]">Description</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{complaint.description || "No additional description was provided."}</p></section>
-          <section className="rounded-xl border border-[#176B4D]/15 bg-[#176B4D]/[0.04] p-4"><h2 className="text-sm font-semibold text-[#102C46]">Status timeline</h2><div className="mt-4 space-y-3">{["Submitted", "Under Review", "Assigned", "In Progress", "Resolved"].map((stage) => <div key={stage} className="flex items-center gap-3 text-xs"><span className={`size-2.5 rounded-full ${stage === complaint.status || (stage === "Submitted" && complaint.status === "Pending") ? "bg-[#176B4D]" : "bg-slate-300"}`} /><span className={stage === complaint.status ? "font-semibold text-[#176B4D]" : "text-slate-500"}>{stage}</span></div>)}{complaint.status === "Rejected" && <div className="flex items-center gap-3 text-xs font-semibold text-rose-600"><span className="size-2.5 rounded-full bg-rose-500" />Rejected</div>}</div><p className="mt-4 text-xs leading-5 text-slate-600">The current status is supplied by the CivicFix backend. Historical status timestamps are not available yet.</p></section>
+          <section className="rounded-xl border border-[#176B4D]/15 bg-[#176B4D]/[0.04] p-4"><h2 className="text-sm font-semibold text-[#102C46]">Status timeline</h2><div className="mt-4 space-y-3">{history.length ? history.map((event, index) => <div key={`${event.created_at}-${index}`} className="rounded-lg border border-white/70 p-3 text-xs"><p className="font-semibold text-[#176B4D]">{event.previous_status} → {event.new_status}</p><p className="mt-1 text-slate-500">{event.updated_by} · {new Date(event.created_at).toLocaleString()}</p>{event.remarks && <p className="mt-1 text-slate-600">{event.remarks}</p>}</div>) : <p className="text-xs text-slate-500">No status changes have been recorded yet.</p>}</div></section>
         </div>
       </article>
       <p className="text-center text-xs text-slate-400">Status information is updated by the CivicFix review team.</p>
