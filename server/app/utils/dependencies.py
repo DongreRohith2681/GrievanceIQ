@@ -57,3 +57,8 @@ def require_role(*allowed_roles: str) -> Callable:
         return current_user
 
     return role_dependency
+
+
+require_admin = require_role("admin")
+require_officer = require_role("officer")
+require_citizen = require_role("citizen")

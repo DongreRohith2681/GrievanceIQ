@@ -1,5 +1,26 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, Clock3, FileText, LoaderCircle, ShieldCheck, Users, XCircle } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import toast from "react-hot-toast";
+import { getAdminDashboardStats, getCategoryDistribution, getMonthlyTrends, getRecentComplaints, getStatusDistribution } from "../../services/admin";
+
+const cards = [
+  ["Total Complaints", "total_complaints", FileText, "text-[#102C46]"], ["Pending", "pending_complaints", Clock3, "text-amber-700"], ["In Progress", "in_progress_complaints", LoaderCircle, "text-blue-700"], ["Resolved", "resolved_complaints", CheckCircle2, "text-emerald-700"], ["Rejected", "rejected_complaints", XCircle, "text-rose-700"], ["Citizens", "total_citizens", Users, "text-violet-700"], ["Officers", "total_officers", ShieldCheck, "text-indigo-700"],
+];
+
 function AdminDashboard() {
-  return <div>Admin dashboard</div>;
+  const [data, setData] = useState({ stats: null, recent: [], statuses: [], categories: [], trends: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => { setLoading(true); setError(""); try { const [stats, recent, statuses, categories, trends] = await Promise.all([getAdminDashboardStats(), getRecentComplaints(), getStatusDistribution(), getCategoryDistribution(), getMonthlyTrends()]); setData({ stats, recent, statuses, categories, trends }); } catch (requestError) { const message = requestError.response?.data?.detail || "Unable to load admin dashboard."; setError(message); toast.error(message); } finally { setLoading(false); } }, []);
+  useEffect(() => { load(); }, [load]);
+  if (error) return <section className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-rose-700"><p>{error}</p><button type="button" onClick={load} className="mt-4 rounded-lg bg-[#176B4D] px-4 py-2 text-sm font-semibold text-white">Retry</button></section>;
+  return <div className="space-y-7"><header><p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#176B4D]">Administration</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-[#102C46]">Platform overview</h1><p className="mt-1 text-sm text-slate-500">Monitor CivicFix activity across every citizen and department.</p></header>
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">{cards.map(([label, key, Icon, color]) => <article key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><Icon className={color} size={20} /><p className="mt-4 text-2xl font-bold text-[#102C46]">{loading ? "—" : data.stats[key]}</p><p className="mt-1 text-xs font-semibold text-slate-500">{label}</p></article>)}</section>
+    <div className="grid gap-5 xl:grid-cols-2"><section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-bold text-[#102C46]">Monthly complaints</h2><div className="mt-5 h-64">{!loading && <ResponsiveContainer width="100%" height="100%"><LineChart data={data.trends}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip /><Line type="monotone" dataKey="count" stroke="#176B4D" strokeWidth={3} /></LineChart></ResponsiveContainer>}</div></section><section className="rounded-2xl border border-slate-200 bg-white p-5"><h2 className="font-bold text-[#102C46]">Complaints by category</h2><div className="mt-5 h-64">{!loading && <ResponsiveContainer width="100%" height="100%"><BarChart data={data.categories}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis dataKey="category" angle={-25} textAnchor="end" height={60} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" fill="#102C46" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer>}</div></section></div>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5"><div className="flex items-center justify-between"><h2 className="font-bold text-[#102C46]">Recent complaints</h2><Link to="/admin/complaints" className="text-sm font-semibold text-[#176B4D] hover:underline">View all</Link></div>{loading ? <div className="mt-4 h-40 animate-pulse rounded-xl bg-slate-100" /> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="text-xs uppercase text-slate-400"><tr><th className="p-3">ID</th><th className="p-3">Title</th><th className="p-3">Category</th><th className="p-3">Citizen</th><th className="p-3">Status</th><th className="p-3">Date</th></tr></thead><tbody className="divide-y divide-slate-100">{data.recent.map((complaint) => <tr key={complaint.complaint_id}><td className="p-3 font-semibold text-[#176B4D]">{complaint.complaint_id}</td><td className="p-3">{complaint.title}</td><td className="p-3">{complaint.category}</td><td className="p-3">{complaint.citizen_name}</td><td className="p-3">{complaint.status}</td><td className="p-3">{new Date(complaint.created_at).toLocaleDateString()}</td></tr>)}</tbody></table>{!data.recent.length && <p className="p-8 text-center text-sm text-slate-500">No complaints have been submitted.</p>}</div>}</section>
+  </div>;
 }
 
 export default AdminDashboard;

@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import Base, engine
 from app.routes.auth import router as auth_router
 from app.routes.complaints import router as complaints_router
+from app.routes.admin_dashboard import router as admin_dashboard_router
 from app.models import Complaint, User
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(complaints_router)
+app.include_router(admin_dashboard_router)
 
 
 @app.get("/")

@@ -17,7 +17,8 @@ function ProtectedRoute({ allowedRoles }) {
   }
 
   if (allowedRoles?.length && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/unauthorized" replace />;
+    const dashboard = user.role === "admin" ? "/admin/dashboard" : user.role === "officer" ? "/officer/dashboard" : "/citizen/dashboard";
+    return <Navigate to={dashboard} replace />;
   }
 
   return <Outlet />;

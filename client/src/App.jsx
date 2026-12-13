@@ -39,6 +39,8 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/complaints" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminDashboard />} />
         </Route>
       </Routes>
     </Router>
