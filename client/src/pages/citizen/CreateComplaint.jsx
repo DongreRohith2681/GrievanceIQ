@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowLeft, FilePlus2, FileText, LoaderCircle, MapPin, Paperclip, Send, UploadCloud, X } from "lucide-react";
-import { saveComplaint } from "../../data/citizenDashboard";
+import API from "../../services/api";
 
 const categories = ["Roads & Potholes", "Garbage & Sanitation", "Water & Drainage", "Electricity & Streetlights", "Drainage", "Public Infrastructure"];
 
@@ -12,9 +12,10 @@ function CreateComplaint() {
   const [errors, setErrors] = useState({});
   const [attachments, setAttachments] = useState([]);
   const [attachmentError, setAttachmentError] = useState("");
-  const [coordinates, setCoordinates] = useState(null);
+  const [_coordinates, setCoordinates] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -111,7 +112,7 @@ function CreateComplaint() {
     );
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextErrors = {};
     for (const field of ["title", "category", "location", "description"]) {
@@ -120,25 +121,23 @@ function CreateComplaint() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
-    const now = new Date();
-    const complaint = {
-      ...form,
-      title: form.title.trim(),
-      location: form.location.trim(),
-      description: form.description.trim(),
-      coordinates,
-      attachments: attachments.map(({ file }) => ({
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      })),
-      id: `CF-${now.getFullYear()}-${String(now.getTime()).slice(-6)}`,
-      date: now.toISOString(),
-      status: "Pending",
-    };
-    saveComplaint(complaint);
-    toast.success(`Report ${complaint.id} submitted`);
-    navigate("/citizen/complaints");
+    setIsSubmitting(true);
+    try {
+      const response = await API.post("/complaints/", {
+        title: form.title.trim(),
+        category: form.category,
+        location: form.location.trim(),
+        description: form.description.trim(),
+      });
+      toast.success(`Report ${response.data.complaint_id} submitted`);
+      navigate("/citizen/complaints");
+    } catch (error) {
+      const detail = error.response?.data?.detail;
+      const message = Array.isArray(detail) ? detail.map((item) => item.msg).join(" ") : detail || "Unable to submit complaint.";
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -190,10 +189,10 @@ function CreateComplaint() {
 +         </div>
 +         <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
           <Link to="/citizen/dashboard" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">Cancel</Link>
-          <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#176B4D] px-5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#13543d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B4D] focus-visible:ring-offset-2"><Send size={16} /> Submit report</button>
+          <button type="submit" disabled={isSubmitting} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#176B4D] px-5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#13543d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176B4D] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? <LoaderCircle size={16} className="animate-spin" /> : <Send size={16} />} {isSubmitting ? "Submitting…" : "Submit report"}</button>
         </div>
       </form>
-      <p className="text-center text-xs text-slate-400">This demo saves submissions in this browser only. No backend is connected.</p>
+      <p className="text-center text-xs text-slate-400">Your report is securely submitted to CivicFix for review.</p>
     </div>
   );
 }

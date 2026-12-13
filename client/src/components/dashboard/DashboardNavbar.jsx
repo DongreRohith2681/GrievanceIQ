@@ -9,7 +9,9 @@ function DashboardNavbar({ searchValue, onSearchChange, notifications, onMarkAll
   const profileRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const displayName = user?.full_name || "User";
+  const initials = displayName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const unreadCount = notifications.filter((item) => item.unread).length;
 
   const notificationsOpen = location.hash === "#notifications";
@@ -44,7 +46,7 @@ function DashboardNavbar({ searchValue, onSearchChange, notifications, onMarkAll
       <div className="flex min-w-0 items-center gap-3">
         <button type="button" onClick={mobileMenuOpen} className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open navigation"><Menu size={21} /></button>
         <div className="hidden min-w-0 sm:block">
-          <p className="truncate text-sm font-semibold text-[#102C46]">Welcome back, Citizen!</p>
+          <p className="truncate text-sm font-semibold text-[#102C46]">Welcome back, {displayName}!</p>
           <p className="text-xs text-slate-500">Here’s your community at a glance.</p>
         </div>
       </div>
@@ -78,8 +80,8 @@ function DashboardNavbar({ searchValue, onSearchChange, notifications, onMarkAll
 
         <div className="relative" ref={profileRef}>
           <button type="button" onClick={() => { setProfileOpen((open) => !open); if (notificationsOpen) onOpenNotifications(false); }} aria-expanded={profileOpen} className="flex items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-slate-50">
-            <span className="grid size-9 place-items-center rounded-full bg-[#102C46] text-xs font-bold text-white">CJ</span>
-            <span className="hidden text-left sm:block"><span className="block text-xs font-semibold text-[#172B3A]">Citizen Jordan</span><span className="block text-[10px] text-slate-500">Citizen account</span></span>
+            <span className="grid size-9 place-items-center rounded-full bg-[#102C46] text-xs font-bold text-white">{initials}</span>
+            <span className="hidden text-left sm:block"><span className="block text-xs font-semibold text-[#172B3A]">{displayName}</span><span className="block text-[10px] capitalize text-slate-500">{user?.role || "account"} account</span></span>
             <ChevronDown size={15} className={`hidden text-slate-400 transition-transform sm:block ${profileOpen ? "rotate-180" : ""}`} />
           </button>
           {profileOpen && <div className="absolute right-0 top-12 z-50 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">

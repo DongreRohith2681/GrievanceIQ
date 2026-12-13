@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, Search, SlidersHorizontal } fr
 import { formatComplaintDate } from "../../data/citizenDashboard";
 
 const statusStyles = {
+  Submitted: "bg-amber-50 text-amber-700 ring-amber-200",
   Pending: "bg-amber-50 text-amber-700 ring-amber-200",
   "In Progress": "bg-blue-50 text-blue-700 ring-blue-200",
   Resolved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -47,7 +48,7 @@ function RecentComplaints({ complaints, searchValue = "", onSearchChange, title 
           <label className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-slate-500">
             <SlidersHorizontal size={15} />
             <select value={statusFilter} onChange={(event) => updateFilter(setStatusFilter, event.target.value)} aria-label="Filter by status" className="max-w-[132px] bg-transparent text-xs outline-none">
-              {["All statuses", "Pending", "In Progress", "Resolved", "Rejected"].map((status) => <option key={status}>{status}</option>)}
+              {["All statuses", "Submitted", "Pending", "In Progress", "Resolved", "Rejected"].map((status) => <option key={status}>{status}</option>)}
             </select>
           </label>
           <label className="flex h-10 items-center rounded-xl border border-slate-200 px-3 text-slate-500">
