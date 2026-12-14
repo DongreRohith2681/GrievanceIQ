@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.complaint import Complaint
 from app.models.complaint_history import ComplaintStatusHistory
+from app.models.assignment_history import ComplaintAssignmentHistory
 from app.schemas.status_schema import StatusUpdate
+from app.schemas.assignment_schema import AssignmentUpdate
 from app.models.user import User
 from app.utils.dependencies import require_admin
 
@@ -69,6 +71,26 @@ def get_admin_complaint(complaint_id: str, db: Session = Depends(get_db), _admin
     return complaint_payload(*row)
 
 
+@router.patch("/{complaint_id}/assignment")
+def assign_complaint(complaint_id: str, payload: AssignmentUpdate, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    complaint = db.query(Complaint).filter(Complaint.complaint_id == complaint_id).first()
+    if complaint is None:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    previous_officer_id = complaint.department_id
+    if payload.officer_id is not None:
+        officer = db.query(User).filter(User.id == payload.officer_id, User.role == "officer", User.is_active.is_(True)).first()
+        if officer is None:
+            from fastapi import HTTPException, status
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Active officer not found")
+    if previous_officer_id != payload.officer_id:
+        db.add(ComplaintAssignmentHistory(complaint_id=complaint.id, previous_officer_id=previous_officer_id, new_officer_id=payload.officer_id, department_id=payload.officer_id, assigned_by=_admin.id))
+    complaint.department_id = payload.officer_id
+    db.commit()
+    db.refresh(complaint)
+    return {"complaint_id": complaint.complaint_id, "officer_id": complaint.department_id}
+
+
 @router.patch("/{complaint_id}/status")
 def update_status(complaint_id: str, payload: StatusUpdate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     complaint = db.query(Complaint).filter(Complaint.complaint_id == complaint_id).first()
@@ -87,6 +109,16 @@ def update_status(complaint_id: str, payload: StatusUpdate, db: Session = Depend
         db.rollback()
         raise
     return {"message": "Status updated", "status": complaint.status}
+
+
+@router.get("/{complaint_id}/assignment-history")
+def assignment_history(complaint_id: str, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    complaint = db.query(Complaint).filter(Complaint.complaint_id == complaint_id).first()
+    if complaint is None:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    rows = db.query(ComplaintAssignmentHistory).filter(ComplaintAssignmentHistory.complaint_id == complaint.id).order_by(ComplaintAssignmentHistory.created_at.desc()).all()
+    return [{"previous_officer_id": item.previous_officer_id, "new_officer_id": item.new_officer_id, "assigned_by": item.assigned_by, "created_at": item.created_at} for item in rows]
 
 
 @router.get("/{complaint_id}/history")

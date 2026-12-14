@@ -18,6 +18,10 @@ import AdminComplaintDetails from "./pages/admin/AdminComplaintDetails";
 import DashboardLayout from "./layouts/DashboardLayout";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminUsers from "./pages/admin/AdminUsers";
+import AdminUserDetails from "./pages/admin/AdminUserDetails";
+import AdminOfficers from "./pages/admin/AdminOfficers";
+import AdminReports from "./pages/admin/AdminReports";
+import AdminSettings from "./pages/admin/AdminSettings";
 
 function App() {
   return (
@@ -50,6 +54,10 @@ function App() {
             <Route path="complaints" element={<AdminComplaints />} />
             <Route path="complaints/:complaintId" element={<AdminComplaintDetails />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="users/:userId" element={<AdminUserDetails />} />
+            <Route path="officers" element={<AdminOfficers />} />
+            <Route path="reports" element={<AdminReports />} />
+            <Route path="settings" element={<AdminSettings />} />
           </Route>
         </Route>
       </Routes>

@@ -1,0 +1,3 @@
+import { useAuth } from "../../context/AuthContext";
+function AdminSettings() { const { user } = useAuth(); return <section className="max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><p className="text-xs font-semibold uppercase tracking-wider text-[#176B4D]">Administration</p><h1 className="mt-2 text-2xl font-bold text-[#102C46]">Settings</h1><p className="mt-2 text-sm text-slate-500">Signed in as {user?.full_name} ({user?.email}).</p><div className="mt-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Account and system settings will be added in a future update.</div></section>; }
+export default AdminSettings;

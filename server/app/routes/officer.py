@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.complaint import Complaint
+from app.models.complaint_history import ComplaintStatusHistory
 from app.models.user import User
+from app.schemas.status_schema import OfficerStatusUpdate
 from app.utils.dependencies import require_officer
 
 router = APIRouter(prefix="/officer", tags=["Officer"])
@@ -63,3 +65,33 @@ def complaint_detail(complaint_id: str, db: Session = Depends(get_db), officer: 
     if item is None:
         raise HTTPException(status_code=404, detail="Assigned complaint not found")
     return payload(item)
+
+
+@router.patch("/complaints/{complaint_id}/status")
+def update_status(complaint_id: str, update: OfficerStatusUpdate, db: Session = Depends(get_db), officer: User = Depends(require_officer)):
+    item = assigned_query(db, officer).filter(Complaint.complaint_id == complaint_id).first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Assigned complaint not found")
+    if item.status == update.status and not update.remarks:
+        return payload(item)
+    if item.status != update.status:
+        db.add(ComplaintStatusHistory(complaint_id=item.id, previous_status=item.status, new_status=update.status, updated_by=officer.id, remarks=update.remarks))
+        item.status = update.status
+    elif update.remarks:
+        db.add(ComplaintStatusHistory(complaint_id=item.id, previous_status=item.status, new_status=item.status, updated_by=officer.id, remarks=update.remarks))
+    try:
+        db.commit()
+        db.refresh(item)
+    except Exception:
+        db.rollback()
+        raise
+    return payload(item)
+
+
+@router.get("/complaints/{complaint_id}/history")
+def complaint_history(complaint_id: str, db: Session = Depends(get_db), officer: User = Depends(require_officer)):
+    item = assigned_query(db, officer).filter(Complaint.complaint_id == complaint_id).first()
+    if item is None:
+        raise HTTPException(status_code=404, detail="Assigned complaint not found")
+    rows = db.query(ComplaintStatusHistory, User.full_name).join(User, ComplaintStatusHistory.updated_by == User.id).filter(ComplaintStatusHistory.complaint_id == item.id).order_by(ComplaintStatusHistory.created_at.asc()).all()
+    return [{"previous_status": event.previous_status, "new_status": event.new_status, "updated_by": name, "remarks": event.remarks, "created_at": event.created_at} for event, name in rows]
