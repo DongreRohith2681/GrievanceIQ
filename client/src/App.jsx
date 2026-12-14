@@ -11,6 +11,7 @@ import TrackComplaint from "./pages/citizen/TrackComplaint";
 import ComplaintDetails from "./pages/citizen/ComplaintDetails";
 import CitizenAccount from "./pages/citizen/CitizenAccount";
 import OfficerDashboard from "./pages/officer/OfficerDashboard";
+import OfficerComplaintDetails from "./pages/officer/OfficerComplaintDetails";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminComplaints from "./pages/admin/AdminComplaints";
 import AdminComplaintDetails from "./pages/admin/AdminComplaintDetails";
@@ -40,6 +41,7 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute allowedRoles={["officer"]} />}>
           <Route path="/officer/dashboard" element={<OfficerDashboard />} />
+          <Route path="/officer/complaints/:complaintId" element={<OfficerComplaintDetails />} />
         </Route>
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
           <Route path="/admin" element={<AdminLayout />}>
