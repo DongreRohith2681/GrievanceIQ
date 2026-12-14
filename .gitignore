@@ -12,3 +12,18 @@ venv/
 
 # Node
 node_modules/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Large ML datasets
+server/app/ml/dataset/311_Service_Requests_from_2010_to_Present.csv
+server/app/ml/dataset/bmc_train.csv
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables
+.env

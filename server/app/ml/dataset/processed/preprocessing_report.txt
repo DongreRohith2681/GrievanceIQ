@@ -1,0 +1,63 @@
+CivicFix / GrievanceIQ
+NYC Dataset Preprocessing Report
+================================
+
+Source: D:\CivicFix_Project\server\app\ml\dataset\311_Service_Requests_from_2010_to_Present.csv
+Output: D:\CivicFix_Project\server\app\ml\dataset\processed\nyc_processed.csv
+Original CSV modified: No
+Model training performed: No
+Synthetic data generated: No
+
+Preprocessing steps:
+- Read only Complaint Type, Descriptor, and Location Type with Pandas.
+- Filled missing text values with empty strings.
+- Converted selected text columns to lowercase.
+- Normalized repeated whitespace and stripped surrounding whitespace.
+- Removed duplicate records across the three selected source columns.
+- Removed rows with an empty Complaint Type because a target label is required.
+- Created text by concatenating cleaned Descriptor and Location Type.
+- Preserved cleaned original Complaint Type labels without CivicFix remapping.
+
+Summary:
+Total records before preprocessing: 364,558
+Total records after preprocessing: 364,558
+Duplicate records removed by Unique Key: 0
+Unique Complaint Type categories: 24
+
+Missing values before cleaning:
+- Complaint Type: 0
+- Descriptor: 6,501
+- Location Type: 133
+- Empty Complaint Type rows removed: 0
+
+Category distribution:
+- blocked driveway: 100,881
+- illegal parking: 92,679
+- noise - street/sidewalk: 51,692
+- noise - commercial: 44,109
+- derelict vehicle: 21,661
+- noise - vehicle: 19,352
+- animal abuse: 10,541
+- traffic: 5,198
+- homeless encampment: 4,879
+- vending: 4,192
+- noise - park: 4,109
+- drinking: 1,409
+- noise - house of worship: 1,070
+- posting advertisement: 681
+- urinating in public: 641
+- bike/roller/skate chronic: 478
+- panhandling: 327
+- disorderly youth: 315
+- illegal fireworks: 172
+- graffiti: 157
+- agency issues: 8
+- squeegee: 4
+- ferry complaint: 2
+- animal in a park: 1
+
+Output columns:
+- text
+- Complaint Type
+
+No TF-IDF or Logistic Regression model was trained.

@@ -26,6 +26,7 @@ def payload(item: Complaint) -> dict:
         "priority": item.priority,
         "status": item.status,
         "location": item.location,
+        "department_id": item.department_id,
         "image_url": item.image_url,
         "created_at": item.created_at,
         "updated_at": item.updated_at,
@@ -72,8 +73,22 @@ def update_status(complaint_id: str, update: OfficerStatusUpdate, db: Session = 
     item = assigned_query(db, officer).filter(Complaint.complaint_id == complaint_id).first()
     if item is None:
         raise HTTPException(status_code=404, detail="Assigned complaint not found")
+    allowed_transitions = {
+        "Submitted": {"Pending", "In Progress", "Rejected"},
+        "Assigned": {"Pending", "In Progress", "Rejected"},
+        "Pending": {"In Progress", "Rejected"},
+        "In Progress": {"Resolved", "Rejected"},
+        "Resolved": set(),
+        "Rejected": set(),
+    }
     if item.status == update.status and not update.remarks:
         return payload(item)
+    if item.status != update.status and update.status not in allowed_transitions.get(item.status, set()):
+        raise HTTPException(status_code=409, detail=f"Cannot change status from {item.status} to {update.status}")
+    if update.status == "Rejected" and not update.remarks:
+        raise HTTPException(status_code=422, detail="A rejection reason is required")
+    if update.status == "Resolved" and not update.remarks:
+        raise HTTPException(status_code=422, detail="Resolution notes are required")
     if item.status != update.status:
         db.add(ComplaintStatusHistory(complaint_id=item.id, previous_status=item.status, new_status=update.status, updated_by=officer.id, remarks=update.remarks))
         item.status = update.status

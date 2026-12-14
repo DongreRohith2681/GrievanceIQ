@@ -24,6 +24,7 @@ def complaint_payload(complaint: Complaint, citizen: User) -> dict:
         "category": complaint.category,
         "status": complaint.status,
         "location": complaint.location,
+        "department_id": complaint.department_id,
         "image_url": complaint.image_url,
         "created_at": complaint.created_at,
         "updated_at": complaint.updated_at,
@@ -97,8 +98,25 @@ def update_status(complaint_id: str, payload: StatusUpdate, db: Session = Depend
     if complaint is None:
         from fastapi import HTTPException, status
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    allowed_transitions = {
+        "Submitted": {"Assigned", "Under Review", "In Progress", "Rejected"},
+        "Assigned": {"In Progress", "Rejected"},
+        "Under Review": {"Assigned", "In Progress", "Rejected"},
+        "In Progress": {"Resolved", "Rejected"},
+        "Resolved": set(),
+        "Rejected": set(),
+    }
     if complaint.status == payload.status:
         return {"message": "Status unchanged", "status": complaint.status}
+    if payload.status not in allowed_transitions.get(complaint.status, set()):
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Cannot change status from {complaint.status} to {payload.status}")
+    if payload.status == "Rejected" and not payload.remarks:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A rejection reason is required")
+    if payload.status == "Resolved" and not payload.remarks:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Resolution notes are required")
     history = ComplaintStatusHistory(complaint_id=complaint.id, previous_status=complaint.status, new_status=payload.status, updated_by=admin.id, remarks=payload.remarks)
     complaint.status = payload.status
     db.add(history)

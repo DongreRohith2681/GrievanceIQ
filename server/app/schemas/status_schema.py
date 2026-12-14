@@ -13,8 +13,8 @@ class StatusUpdate(BaseModel):
 
 
 class OfficerStatusUpdate(BaseModel):
-    status: str = Field(pattern="^(Pending|In Progress|Resolved)$")
-    remarks: str | None = Field(default=None, max_length=2000)
+    status: str = Field(pattern="^(Pending|In Progress|Resolved|Rejected)$")
+    remarks: str | None = Field(default=None, min_length=1, max_length=2000)
 
 
 class StatusHistoryResponse(BaseModel):

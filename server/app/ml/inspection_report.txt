@@ -1,0 +1,237 @@
+CivicFix / GrievanceIQ
+NYC 311 Dataset Inspection Report
+=================================
+
+Inspection scope
+----------------
+Only dataset inspection was performed. The source CSV was not modified, overwritten, or deleted. No ML model was trained and no synthetic records were created.
+
+Source dataset
+--------------
+Expected requested location: server/ml/dataset/raw/
+Actual discovered location: server/app/ml/dataset/311_Service_Requests_from_2010_to_Present.csv
+File size: approximately 235,458,471 bytes (224.6 MiB)
+
+1. Dataset size
+---------------
+Total records: 364,558
+Total columns: 53
+
+2. Columns and inferred data types
+-----------------------------------
+The CSV contains string-oriented fields as read from the source file. The following are practical inspection-time type classifications based on sampled non-empty values; no schema conversion was written back to the dataset.
+
+Unique Key: integer-like
+Created Date: date/string-like
+Closed Date: date/string-like
+Agency: string
+Agency Name: string
+Complaint Type: string
+Descriptor: string
+Location Type: string
+Incident Zip: integer-like
+Incident Address: string
+Street Name: string
+Cross Street 1: string
+Cross Street 2: string
+Intersection Street 1: string
+Intersection Street 2: string
+Address Type: string
+City: string
+Landmark: string
+Facility Type: string
+Status: string
+Due Date: date/string-like
+Resolution Description: string
+Resolution Action Updated Date: date/string-like
+Community Board: string
+Borough: string
+X Coordinate (State Plane): integer-like
+Y Coordinate (State Plane): integer-like
+Park Facility Name: string
+Park Borough: string
+School Name: string
+School Number: string
+School Region: string
+School Code: string
+School Phone Number: string
+School Address: string
+School City: string
+School State: string
+School Zip: string
+School Not Found: string
+School or Citywide Complaint: string
+Vehicle Type: string
+Taxi Company Borough: string
+Taxi Pick Up Location: string
+Bridge Highway Name: string
+Bridge Highway Direction: string
+Road Ramp: string
+Bridge Highway Segment: string
+Garage Lot Name: string
+Ferry Direction: string
+Ferry Terminal Name: string
+Latitude: numeric-like
+Longitude: numeric-like
+Location: string
+
+3. Complaint description and category columns
+---------------------------------------------
+Primary complaint category/label: Complaint Type
+Additional text feature: Descriptor
+Additional contextual text: Location Type, Resolution Description, Agency Name, and address/location fields
+
+The dataset does not contain a single free-form citizen description field comparable to CivicFix's description field. Complaint Type is the target label; Descriptor is the strongest available short text feature. Resolution Description is outcome text and should generally be excluded from training to avoid target leakage because it is written after/at resolution time.
+
+4. Thirty most frequent original Complaint Type values
+---------------------------------------------------------
+1. Blocked Driveway — 100,881
+2. Illegal Parking — 92,679
+3. Noise - Street/Sidewalk — 51,692
+4. Noise - Commercial — 44,109
+5. Derelict Vehicle — 21,661
+6. Noise - Vehicle — 19,352
+7. Animal Abuse — 10,541
+8. Traffic — 5,198
+9. Homeless Encampment — 4,879
+10. Vending — 4,192
+11. Noise - Park — 4,109
+12. Drinking — 1,409
+13. Noise - House of Worship — 1,070
+14. Posting Advertisement — 681
+15. Urinating in Public — 641
+16. Bike/Roller/Skate Chronic — 478
+17. Panhandling — 327
+18. Disorderly Youth — 315
+19. Illegal Fireworks — 172
+20. Graffiti — 157
+21. Agency Issues — 8
+22. Squeegee — 4
+23. Ferry Complaint — 2
+24. Animal in a Park — 1
+
+There are 24 distinct Complaint Type values in this file; therefore fewer than 30 categories exist.
+
+5. Missing values in relevant fields
+-------------------------------------
+Relevant classification fields:
+Complaint Type: 0 missing (0.0000%)
+Descriptor: 0 missing (0.0000%)
+Location Type: 133 missing (0.0365%)
+Agency: 0 missing (0.0000%)
+Agency Name: 0 missing (0.0000%)
+Resolution Description: 0 missing (0.0000%)
+Created Date: 0 missing (0.0000%)
+
+Other notable missingness:
+Closed Date: 2,381 (0.6531%)
+Incident Address: 51,699 (14.1813%)
+Latitude / Longitude / Location: 4,030 each (1.1054%)
+City: 2,997 (0.8221%)
+Incident Zip: 2,997 (0.8221%)
+Cross Street 1: 57,188 (15.6869%)
+Cross Street 2: 57,805 (15.8562%)
+Landmark: 364,183 (99.8971%)
+School or Citywide Complaint: 364,558 (100.0000%)
+Vehicle Type: 364,558 (100.0000%)
+Taxi Company Borough: 364,558 (100.0000%)
+Taxi Pick Up Location: 364,558 (100.0000%)
+Garage Lot Name: 364,558 (100.0000%)
+
+6. Duplicate records
+--------------------
+Duplicate Unique Key values: 0
+Duplicate complete rows: 0
+Conclusion: no duplicate records were detected using Unique Key or the complete 53-column row.
+
+7. Representative sample records
+---------------------------------
+The first 10 source records were inspected. Representative examples include:
+
+1. Complaint Type: Noise - Street/Sidewalk | Descriptor: Loud Music/Party | Location Type: Street/Sidewalk | Status: Closed
+2. Complaint Type: Blocked Driveway | Descriptor: No Access | Location Type: Street/Sidewalk | Status: Closed
+3. Complaint Type: Blocked Driveway | Descriptor: No Access | Location Type: Street/Sidewalk | Status: Closed
+4. Complaint Type: Illegal Parking | Descriptor: Commercial Overnight Parking | Location Type: Street/Sidewalk | Status: Closed
+5. Complaint Type: Illegal Parking | Descriptor: Blocked Sidewalk | Location Type: Street/Sidewalk | Status: Closed
+6. Complaint Type: Illegal Parking | Descriptor: Posted Parking Sign Violation | Location Type: Street/Sidewalk | Status: Closed
+7. Complaint Type: Illegal Parking | Descriptor: Blocked Hydrant | Location Type: Street/Sidewalk | Status: Closed
+8. Complaint Type: Blocked Driveway | Descriptor: No Access | Location Type: Street/Sidewalk | Status: Closed
+9. Complaint Type: Illegal Parking | Descriptor: Posted Parking Sign Violation | Location Type: Street/Sidewalk | Status: Closed
+10. Complaint Type: Blocked Driveway | Descriptor: No Access | Location Type: Street/Sidewalk | Status: Closed
+
+8. Text usefulness for classification
+--------------------------------------
+Yes, the dataset contains useful classification text, but it is short structured text rather than long descriptions. Complaint Type is a strong categorical label. Descriptor supplies discriminative phrases such as "No Access", "Blocked Sidewalk", "Loud Music/Party", and "Blocked Hydrant". Location Type can add context.
+
+Recommended initial TF-IDF input:
+- Descriptor
+- Complaint Type only as the target, not as an input feature
+- Optionally Location Type and selected agency/context fields
+
+Do not include Complaint Type itself in the feature text. Exclude Resolution Description and post-resolution fields from the first model to avoid leakage. Consider lowercasing, whitespace normalization, and word plus character n-grams. Because the class distribution is highly imbalanced (Blocked Driveway and Illegal Parking dominate), use stratified evaluation and consider class_weight="balanced".
+
+9. Suggested mapping to CivicFix categories
+--------------------------------------------
+The mapping below is a practical first-pass rule map. It is not a ground-truth semantic conversion and should be reviewed before creating training labels.
+
+Road Maintenance:
+- Traffic (when the complaint is road/traffic infrastructure-related)
+- Blocked Driveway (limited fit; often better classified as Public Safety/Other depending on CivicFix scope)
+- Illegal Parking (usually Public Safety or Other, not road maintenance)
+- Derelict Vehicle (usually Public Safety or Other)
+
+Water Supply:
+- No direct NYC Complaint Type in this extract. Map none by default; future water-related categories should map here.
+
+Sanitation:
+- No direct sanitation/waste category appears in the top/category values in this extract. Do not force unrelated categories; future waste/garbage/pest categories should map here.
+
+Electricity:
+- No direct electricity/streetlight category appears. Map none by default; future electrical or streetlight categories should map here.
+
+Drainage:
+- No direct drainage/flooding/sewer category appears. Map none by default; future drain/flood/sewer categories should map here.
+
+Public Safety:
+- Animal Abuse
+- Animal in a Park
+- Drinking
+- Homeless Encampment
+- Panhandling
+- Disorderly Youth
+- Illegal Fireworks
+- Noise - Street/Sidewalk
+- Noise - Commercial
+- Noise - Vehicle
+- Noise - Park
+- Noise - House of Worship
+- Urinating in Public
+- Traffic (when safety-related)
+- Illegal Parking / Blocked Driveway / Derelict Vehicle (when treated as enforcement/safety issues)
+
+Other:
+- Vending
+- Posting Advertisement
+- Graffiti
+- Bike/Roller/Skate Chronic
+- Agency Issues
+- Squeegee
+- Ferry Complaint
+- Any ambiguous or unmapped complaint
+
+Recommended label policy:
+1. Use explicit keyword/rule mappings for obvious civic infrastructure categories when they appear in later NYC extracts.
+2. Map enforcement/noise/quality-of-life complaints to Public Safety only if that matches CivicFix product scope.
+3. Preserve an Other fallback.
+4. Store the mapping rules separately from the original CSV during the next preprocessing task.
+
+10. Overall findings
+--------------------
+- The discovered file is under server/app/ml/dataset rather than the requested server/ml/dataset/raw directory.
+- It contains 364,558 records and 53 columns.
+- Complaint Type is complete and suitable as a target label.
+- Descriptor is complete and useful as a text feature.
+- The file is strongly imbalanced toward Blocked Driveway, Illegal Parking, and noise categories.
+- No duplicate keys or complete duplicate rows were detected.
+- Several infrastructure-focused CivicFix categories have no direct representation in this particular extract, so forced mappings would add noise.
+- No model training or source-data modification was performed.

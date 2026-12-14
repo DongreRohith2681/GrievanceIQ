@@ -87,6 +87,15 @@ def get_complaint(complaint_id: str, db: Session = Depends(get_db), user: User =
     return complaint
 
 
+@router.get("/{complaint_id}/assignment-history")
+def citizen_assignment_history(complaint_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    complaint = find_complaint(complaint_id, db)
+    ensure_access(complaint, user)
+    from app.models.assignment_history import ComplaintAssignmentHistory
+    rows = db.query(ComplaintAssignmentHistory).filter(ComplaintAssignmentHistory.complaint_id == complaint.id).order_by(ComplaintAssignmentHistory.created_at.asc()).all()
+    return [{"previous_officer_id": row.previous_officer_id, "new_officer_id": row.new_officer_id, "assigned_by": row.assigned_by, "created_at": row.created_at} for row in rows]
+
+
 @router.get("/{complaint_id}/history")
 def complaint_history(complaint_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     complaint = find_complaint(complaint_id, db)

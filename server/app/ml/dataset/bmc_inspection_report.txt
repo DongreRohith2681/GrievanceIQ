@@ -1,0 +1,208 @@
+CivicFix / GrievanceIQ
+Mumbai BMC Civic Complaint Dataset Inspection Report
+====================================================
+
+Inspection scope
+----------------
+The original CSV was inspected only. It was not modified, overwritten, deleted, combined with another dataset, or used to train a model. No synthetic records were generated.
+
+Source
+------
+server/app/ml/dataset/bmc_train.csv
+File size: approximately 226,782,373 bytes (216.3 MiB)
+
+1. Dataset dimensions
+---------------------
+Total records: 960,000
+Total columns: 35
+
+2. Columns and data types
+-------------------------
+Pandas read the following dtypes:
+
+complaint_id: str
+complaint_date: str
+year: int64
+month: int64
+is_monsoon_season: int64
+complaint_time_of_day: str
+ward_code: str
+ward_area: str
+zone: str
+ward_type: str
+population_density: str
+ward_slum_percentage: int64
+complaint_category: str
+department_assigned: str
+complaint_channel: str
+severity: str
+has_photo_evidence: int64
+has_gps_location: int64
+media_attention: int64
+politically_sensitive: int64
+complainant_type: str
+property_type: str
+repeat_complainant: int64
+prior_complaints_count: int64
+resolution_days: int64
+num_reassignments: int64
+complaint_status: str
+contractor_category: str
+work_quality_rating: str
+site_inspected: int64
+defect_liability_claim: int64
+estimated_cost_inr: int64
+infrastructure_age_years: int64
+months_since_last_maintained: int64
+citizen_satisfied: int64
+
+3. Complaint text and label columns
+-----------------------------------
+Complaint category/label column: complaint_category
+
+The dataset does not contain a genuine free-form complaint description/text column. The closest complaint-identifying fields are:
+- complaint_category: categorical target label
+- department_assigned: structured department value
+- severity: structured severity value
+- complaint_channel: structured intake channel
+- property_type: structured context
+- ward_area, zone, and other structured location fields
+
+There is no narrative complaint description column such as description, details, narrative, or text. Therefore, a traditional TF-IDF text classifier cannot be evaluated directly on complaint narratives from this file without using structured categorical fields or obtaining an additional text dataset.
+
+4. Complaint category distribution
+-----------------------------------
+There are 13 unique complaint categories:
+
+- Pothole / Road Damage: 172,475
+- Water Supply Disruption: 153,875
+- Solid Waste / Garbage: 134,953
+- Drainage Overflow / Flooding: 105,867
+- Street Light Failure: 86,380
+- Illegal Construction: 66,867
+- Encroachment: 57,630
+- Tree Fallen / Dangerous Tree: 48,117
+- Public Toilet Condition: 38,225
+- Water Leakage / Pipe Burst: 38,121
+- Noise / Air Pollution: 28,752
+- Stray Animal Menace: 18,962
+- Health / Epidemic: 9,776
+
+5. Missing values
+------------------
+No missing values were detected in any of the 35 columns. Every inspected record has values for complaint identity, dates, category, structured attributes, outcomes, and numeric fields.
+
+6. Duplicate records
+---------------------
+Duplicate complete rows: 0
+Duplicate complaint_id values: 0
+Unique complaint_id values: 960,000
+
+The dataset contains no exact duplicate records and no duplicate complaint identifiers. Repeated combinations of structured category/context fields are expected and are not duplicate complaints because each complaint_id is unique.
+
+7. Representative sample records
+---------------------------------
+Fifteen representative records sampled with a fixed random seed (42):
+
+1. BMC20180711527 | 2018-07-06 | Pothole / Road Damage | Roads | Medium | 1916 Helpline | Resolved
+2. BMC20231165404 | 2023-06-21 | Pothole / Road Damage | Roads | Low | Online Portal | Resolved
+3. BMC20210095503 | 2021-10-15 | Pothole / Road Damage | Roads | Critical | Twitter/Social Media | Resolved
+4. BMC20200778956 | 2020-02-13 | Pothole / Road Damage | Roads | High | Online Portal | Resolved
+5. BMC20241156392 | 2024-12-16 | Street Light Failure | Electric | Medium | MyBMC App | Escalated
+6. BMC20210436883 | 2021-03-02 | Public Toilet Condition | Sanitation | High | Online Portal | Resolved
+7. BMC20230245714 | 2023-07-25 | Water Supply Disruption | Hydraulic | Medium | Walk-in CFC | Resolved
+8. BMC20190443539 | 2019-04-10 | Water Supply Disruption | Hydraulic | Low | Online Portal | Resolved
+9. BMC20200605000 | 2020-08-05 | Street Light Failure | Electric | Low | WhatsApp | Reopened
+10. BMC20190323281 | 2019-07-20 | Tree Fallen / Dangerous Tree | Garden | Low | Online Portal | Resolved
+11. BMC20210542020 | 2021-08-12 | Solid Waste / Garbage | SWM | Medium | 1916 Helpline | Escalated
+12. BMC20220477872 | 2022-04-29 | Drainage Overflow / Flooding | Storm Water Drain | Medium | MyBMC App | Resolved
+13. BMC20240896151 | 2024-02-20 | Water Supply Disruption | Hydraulic | Low | 1916 Helpline | Resolved
+14. BMC20240742586 | 2024-12-07 | Illegal Construction | Building Proposal | High | Walk-in CFC | Reopened
+15. BMC20210505958 | 2021-08-13 | Solid Waste / Garbage | SWM | High | MyBMC App | Resolved
+
+8. Genuine text versus structured/generated descriptions
+----------------------------------------------------------
+This file does not contain complaint descriptions. All object/string columns are short, repeated categorical or identifier values. Examples include department names, channels, severity labels, ward names, property types, and statuses. No sampled string fields contained sentence punctuation or narrative-style text.
+
+The file therefore appears to be a structured/synthetic-style tabular training dataset rather than a raw export of citizen-written complaint narratives. Evidence includes:
+- Exactly 960,000 rows.
+- A generated-looking complaint_id format such as BMC20240942049.
+- 24 ward codes and 24 ward areas with compact categorical values.
+- Highly standardized fields and no free-form narrative column.
+- Every field is complete, including operational/outcome fields that are often missing in real complaint data.
+- No documentation was found in the inspected project directory proving the provenance or generation process.
+
+Conclusion: the dataset is suitable for structured classification experiments, but it cannot establish real-world text classification quality. It is not appropriate to claim that a TF-IDF model learned from citizen descriptions because no such descriptions are present. Whether records were programmatically generated cannot be proven from the CSV alone; the patterns strongly suggest synthetic or artificially structured data, but external dataset documentation would be required for confirmation.
+
+9. Coverage of CivicFix categories
+-----------------------------------
+The dataset does not contain a column with the seven CivicFix labels. It contains 13 BMC categories. Semantic coverage is strong for five CivicFix categories, partial for Public Safety, and weak/absent for Other as an explicit category.
+
+Directly represented CivicFix areas:
+- Road Maintenance: Pothole / Road Damage
+- Water Supply: Water Supply Disruption; Water Leakage / Pipe Burst
+- Sanitation: Solid Waste / Garbage; Public Toilet Condition
+- Electricity: Street Light Failure
+- Drainage: Drainage Overflow / Flooding
+- Public Safety: Tree Fallen / Dangerous Tree; Stray Animal Menace; Noise / Air Pollution; Illegal Construction; Encroachment; Health / Epidemic
+- Other: no explicit BMC category; use as a fallback only when a future category cannot be mapped confidently
+
+10. Suggested 13-to-7 category mapping
+---------------------------------------
+Recommended first-pass mapping:
+
+Road Maintenance:
+- Pothole / Road Damage
+
+Water Supply:
+- Water Supply Disruption
+- Water Leakage / Pipe Burst
+
+Sanitation:
+- Solid Waste / Garbage
+- Public Toilet Condition
+
+Electricity:
+- Street Light Failure
+
+Drainage:
+- Drainage Overflow / Flooding
+
+Public Safety:
+- Tree Fallen / Dangerous Tree
+- Stray Animal Menace
+- Noise / Air Pollution
+- Illegal Construction
+- Encroachment
+- Health / Epidemic
+
+Other:
+- Fallback for categories added later that cannot be reliably assigned
+- No current BMC category should be forced into Other solely to balance classes
+
+11. Categories that cannot be mapped reliably
+----------------------------------------------
+The following mappings need product-policy review because they are broader or context-dependent:
+
+- Illegal Construction: could be Public Safety, Other, or a future regulatory/planning category.
+- Encroachment: could be Public Safety, Road Maintenance, or Other depending on whether it blocks public infrastructure.
+- Noise / Air Pollution: noise fits Public Safety/quality-of-life, while air pollution may fit Public Safety or Other.
+- Health / Epidemic: Public Safety is a reasonable broad mapping, but a dedicated Public Health category may be more accurate.
+- Tree Fallen / Dangerous Tree: Public Safety is appropriate for immediate hazards; Road Maintenance may be appropriate when the obstruction affects roads.
+- Stray Animal Menace: Public Safety is reasonable, but animal-related complaints may need a separate policy category.
+
+Do not treat these mappings as ground truth without domain review. Preserve the original BMC category alongside any future CivicFix mapped label.
+
+12. Synthetic/artificial record assessment
+-------------------------------------------
+No source documentation proving synthetic generation was found during this inspection. The CSV itself has strong indicators of programmatic or artificially structured generation: complete values across all columns, compact repeated categorical vocabularies, generated-looking IDs, no narrative text, and exactly 960,000 records. This is evidence, not proof. Confirm provenance from the dataset author or accompanying documentation before using it as a representative sample of real Mumbai citizen complaints.
+
+13. Recommendation for model use
+---------------------------------
+- Do not use this file as a TF-IDF text dataset because it lacks complaint text.
+- It can support a structured/tabular baseline using categorical encoding and numeric features, if that is a future approved task.
+- For the requested traditional text model, obtain a dataset with a genuine complaint description column or combine only after explicit approval and schema alignment.
+- If mapping to CivicFix labels later, retain both original complaint_category and mapped_category.
+- Evaluate class balance after mapping; do not assume the seven resulting categories are equally represented.
+
+No model was trained and the original BMC CSV remains unchanged.
