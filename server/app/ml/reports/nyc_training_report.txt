@@ -1,0 +1,26 @@
+Dataset: NYC
+Records used: 364,558
+Excluded records: 0
+Input features: text
+Target: standardized_category
+Algorithm: TF-IDF + Logistic Regression
+
+Accuracy: 0.998574
+Precision (macro): 0.998903
+Recall (macro): 0.997970
+F1 (macro): 0.998434
+F1 (weighted): 0.998573
+
+Classification report:
+               precision    recall  f1-score   support
+
+        Other       1.00      1.00      1.00     25613
+Public Safety       1.00      1.00      1.00     47299
+
+     accuracy                           1.00     72912
+    macro avg       1.00      1.00      1.00     72912
+ weighted avg       1.00      1.00      1.00     72912
+
+
+TF-IDF matrix: (291646, 264); class_weight=balanced; artifact: D:\CivicFix_Project\server\app\ml\models\nyc_text_classifier.joblib
+Confusion matrix: D:\CivicFix_Project\server\app\ml\artifacts\nyc_confusion_matrix.png

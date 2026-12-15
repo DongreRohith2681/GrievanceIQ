@@ -1,0 +1,35 @@
+Dataset: BMC
+Records used: 729,896
+Excluded records: 230,104
+Training records: 583,916
+Testing records: 145,980
+Input features: year, month, is_monsoon_season, complaint_time_of_day, ward_code, ward_area, zone, ward_type, population_density, ward_slum_percentage, complaint_channel, severity, has_photo_evidence, has_gps_location, media_attention, politically_sensitive, complainant_type, property_type, repeat_complainant, prior_complaints_count, contractor_category, infrastructure_age_years, months_since_last_maintained
+Encoded feature count: 101
+Target: standardized_category
+Algorithm: OneHotEncoder + optimized Random Forest
+Training duration seconds: 199.86
+Accuracy: 0.205090
+Precision (macro): 0.201102
+Recall (macro): 0.201141
+F1 (macro): 0.198483
+F1 (weighted): 0.209107
+
+Classification report:
+                  precision    recall  f1-score   support
+
+        Drainage       0.15      0.19      0.16     21174
+     Electricity       0.12      0.18      0.14     17276
+Road Maintenance       0.24      0.21      0.22     34495
+      Sanitation       0.24      0.21      0.23     34636
+    Water Supply       0.26      0.22      0.24     38399
+
+        accuracy                           0.21    145980
+       macro avg       0.20      0.20      0.20    145980
+    weighted avg       0.22      0.21      0.21    145980
+
+
+Configuration: n_estimators=50, max_depth=20, min_samples_leaf=5, max_features=sqrt, min_frequency=20, max_categories=100, n_jobs=-1, random_state=42
+Target-derived and post-resolution fields were excluded.
+Model artifact: D:\CivicFix_Project\server\app\ml\models\bmc_structured_classifier.joblib
+Confusion matrix: D:\CivicFix_Project\server\app\ml\artifacts\bmc_confusion_matrix.png
+Serialized model reload and sample prediction: succeeded
