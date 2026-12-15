@@ -1,0 +1,80 @@
+CivicFix Category Standardization Report
+==========================================
+
+Only existing processed datasets were considered. NYC and BMC were not merged. Original source files were not modified and no model was trained.
+
+Dataset: nyc_processed.csv
+Category column: Complaint Type
+Records: 364,558
+Columns: 4
+Mapped records: 364,558
+Unmapped records: 0
+Needs validation records: 0
+Successfully mapped percentage: 100.00%
+Original category distribution:
+- blocked driveway: 100,881
+- illegal parking: 92,679
+- noise - street/sidewalk: 51,692
+- noise - commercial: 44,109
+- derelict vehicle: 21,661
+- noise - vehicle: 19,352
+- animal abuse: 10,541
+- traffic: 5,198
+- homeless encampment: 4,879
+- vending: 4,192
+- noise - park: 4,109
+- drinking: 1,409
+- noise - house of worship: 1,070
+- posting advertisement: 681
+- urinating in public: 641
+- bike/roller/skate chronic: 478
+- panhandling: 327
+- disorderly youth: 315
+- illegal fireworks: 172
+- graffiti: 157
+- agency issues: 8
+- squeegee: 4
+- ferry complaint: 2
+- animal in a park: 1
+Mappings:
+- Agency Issues -> Other (mapped)
+- Animal Abuse -> Public Safety (mapped)
+- Animal in a Park -> Public Safety (mapped)
+- Bike/Roller/Skate Chronic -> Other (mapped)
+- Blocked Driveway -> Other (mapped)
+- Derelict Vehicle -> Other (mapped)
+- Disorderly Youth -> Public Safety (mapped)
+- Drinking -> Public Safety (mapped)
+- Ferry Complaint -> Other (mapped)
+- Graffiti -> Other (mapped)
+- Homeless Encampment -> Public Safety (mapped)
+- Illegal Fireworks -> Public Safety (mapped)
+- Illegal Parking -> Public Safety (mapped)
+- Noise - Commercial -> Public Safety (mapped)
+- Noise - House of Worship -> Public Safety (mapped)
+- Noise - Park -> Public Safety (mapped)
+- Noise - Street/Sidewalk -> Public Safety (mapped)
+- Noise - Vehicle -> Public Safety (mapped)
+- Panhandling -> Public Safety (mapped)
+- Posting Advertisement -> Other (mapped)
+- Squeegee -> Other (mapped)
+- Traffic -> Public Safety (mapped)
+- Urinating in Public -> Public Safety (mapped)
+- Vending -> Other (mapped)
+Standardized distribution:
+- Public Safety: 236,494
+- Other: 128,064
+
+DATASET NOT AVAILABLE
+- Expected processed input was not found.
+- No mapped output was created for this dataset.
+
+Validation:
+- Standardized values are restricted to the seven canonical categories or missing for unmapped values.
+- Original category columns remain unchanged.
+- Outputs preserve input row counts.
+- Duplicate input records were not introduced or removed by this mapping operation.
+
+Limitations:
+- bmc_processed.csv was not present at inspection time, so bmc_mapped.csv could not be created without violating the instruction to use only existing processed datasets.
+- NYC mappings are policy mappings; the source labels are preserved for later review.

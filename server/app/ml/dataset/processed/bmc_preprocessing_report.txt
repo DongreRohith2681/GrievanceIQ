@@ -1,0 +1,9 @@
+CivicFix BMC preprocessing report
+=================================
+Source records: 960,000
+Output records: 960,000
+Columns preserved: 35
+Missing values: 0
+Duplicate rows: 0
+Duplicate complaint IDs: 0
+Operation: copied the existing BMC records and columns without synthetic data, merging, filtering, or label changes.

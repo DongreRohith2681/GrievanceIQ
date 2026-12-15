@@ -21,6 +21,12 @@ __pycache__/
 server/app/ml/dataset/311_Service_Requests_from_2010_to_Present.csv
 server/app/ml/dataset/bmc_train.csv
 
+server/app/ml/dataset/processed/bmc_mapped.csv
+server/app/ml/dataset/processed/bmc_processed.csv
+server/app/ml/dataset/processed/nyc_processed.csv
+server/app/ml/dataset/processed/nyc_mapped.csv
+
+
 # Virtual environment
 .venv/
 venv/

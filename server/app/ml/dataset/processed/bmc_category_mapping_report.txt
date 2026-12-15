@@ -1,0 +1,61 @@
+CivicFix BMC Category Mapping Report
+======================================
+
+Input: D:\CivicFix_Project\server\app\ml\dataset\processed\bmc_processed.csv
+Output: D:\CivicFix_Project\server\app\ml\dataset\processed\bmc_mapped.csv
+Records: 960,000
+Mapped records: 960,000
+Unmapped records: 0
+Needs-validation records: 230,104
+Mapping percentage: 100.00%
+
+Original category distribution:
+- Pothole / Road Damage: 172,475
+- Water Supply Disruption: 153,875
+- Solid Waste / Garbage: 134,953
+- Drainage Overflow / Flooding: 105,867
+- Street Light Failure: 86,380
+- Illegal Construction: 66,867
+- Encroachment: 57,630
+- Tree Fallen / Dangerous Tree: 48,117
+- Public Toilet Condition: 38,225
+- Water Leakage / Pipe Burst: 38,121
+- Noise / Air Pollution: 28,752
+- Stray Animal Menace: 18,962
+- Health / Epidemic: 9,776
+
+Original-to-standardized mappings:
+- Pothole / Road Damage -> Road Maintenance (mapped)
+- Water Supply Disruption -> Water Supply (mapped)
+- Water Leakage / Pipe Burst -> Water Supply (mapped)
+- Solid Waste / Garbage -> Sanitation (mapped)
+- Public Toilet Condition -> Sanitation (mapped)
+- Street Light Failure -> Electricity (mapped)
+- Drainage Overflow / Flooding -> Drainage (mapped)
+- Tree Fallen / Dangerous Tree -> Public Safety (needs_validation)
+- Stray Animal Menace -> Public Safety (needs_validation)
+- Noise / Air Pollution -> Public Safety (needs_validation)
+- Illegal Construction -> Public Safety (needs_validation)
+- Encroachment -> Public Safety (needs_validation)
+- Health / Epidemic -> Public Safety (needs_validation)
+
+Standardized category distribution:
+- Public Safety: 230,104
+- Water Supply: 191,996
+- Sanitation: 173,178
+- Road Maintenance: 172,475
+- Drainage: 105,867
+- Electricity: 86,380
+- Other: 0
+
+Validation:
+- Original complaint_category values were preserved.
+- Output row count matches input row count.
+- No records were filtered or synthesized.
+- Standardized values are canonical categories or null for unmapped categories.
+- Original BMC and NYC datasets remain separate.
+
+Mapping limitations:
+- The six Public Safety mappings are marked needs_validation because their civic classification is policy-dependent.
+- All 13 current BMC categories have a defensible first-pass mapping; none are currently unmapped.
+- No model training was performed.
