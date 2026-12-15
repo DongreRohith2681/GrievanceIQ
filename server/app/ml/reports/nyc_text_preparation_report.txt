@@ -1,0 +1,57 @@
+CivicFix / GrievanceIQ
+NYC Text Classification Preparation Report
+============================================
+
+Input: D:\CivicFix_Project\server\app\ml\dataset\processed\nyc_mapped.csv
+Input records: 364,558
+Prepared records: 364,558
+Mapped input exists: True
+Original NYC dataset available for provenance check: True
+Feature selected: text (verified existing Descriptor + Location Type-derived field)
+Target selected: standardized_category
+Descriptor provenance: source preprocessing combines Descriptor and Location Type into text; this module uses that existing field only.
+Excluded from features: Complaint Type, standardized_category, mapping_status, resolution/post-resolution fields
+
+Missing values before preparation:
+- text: 0
+- standardized_category: 0
+- Missing text handling: fill missing values with empty strings and normalize lowercase/whitespace; no artificial text token is added.
+
+Target classes:
+- Public Safety: 236,494
+- Other: 128,064
+
+Train/test split:
+- Test size: 20%
+- Random state: 42
+- Training records: 291,646
+- Testing records: 72,912
+- Stratification: enabled using standardized_category
+
+TF-IDF configuration:
+- analyzer: word
+- ngram_range: (1, 2), unigrams and bigrams
+- min_df: 2
+- max_df: 0.95
+- max_features: 50,000
+- Vectorizer fit: training text only
+- Training matrix shape: (291646, 264)
+- Testing matrix shape: (72912, 264)
+- Learned vocabulary size: 264
+
+Stratification validation:
+- Training Other: 0.351285
+- Training Public Safety: 0.648715
+- Testing Other: 0.351286
+- Testing Public Safety: 0.648714
+
+Leakage validation:
+- Complaint Type was not loaded as a feature.
+- standardized_category was used only as the target.
+- mapping_status was not loaded as a feature.
+- No vectorizer fitting occurred on test text; test data used transform only.
+- No model was trained.
+- No synthetic records were generated.
+- Input CSV was not modified.
+
+Note: this module validates the complete TF-IDF preparation pipeline but intentionally does not train Logistic Regression or save model artifacts.

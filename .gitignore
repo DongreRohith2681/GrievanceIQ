@@ -26,7 +26,8 @@ server/app/ml/dataset/processed/bmc_processed.csv
 server/app/ml/dataset/processed/nyc_processed.csv
 server/app/ml/dataset/processed/nyc_mapped.csv
 
-
+# Large processed datasets
+server/app/ml/dataset/processed/*.csv
 # Virtual environment
 .venv/
 venv/
