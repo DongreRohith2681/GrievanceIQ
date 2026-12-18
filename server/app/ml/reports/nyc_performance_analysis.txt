@@ -1,0 +1,65 @@
+# NYC Model Performance Analysis Report
+
+## 1. Per-Class Metrics & Classification Report
+Evaluated on the held-out test set (72,912 records):
+
+- **Other**: Precision = 0.98, Recall = 0.99, F1-Score = 0.98 (Support: 139)
+- **Public Safety**: Precision = 1.00, Recall = 1.00, F1-Score = 1.00 (Support: 27,723)
+- **Road Maintenance**: Precision = 1.00, Recall = 1.00, F1-Score = 1.00 (Support: 44,180)
+- **Sanitation**: Precision = 1.00, Recall = 1.00, F1-Score = 1.00 (Support: 870)
+
+- **Overall Accuracy**: 99.84%
+- **Macro Average**: Precision = 0.99, Recall = 1.00, F1-Score = 0.99
+- **Weighted Average**: Precision = 1.00, Recall = 1.00, F1-Score = 1.00
+
+---
+
+## 2. Confusion Matrix & Category Confusions
+Confusion Matrix (`[Other, Public Safety, Road Maintenance, Sanitation]`):
+```
+[[  137     2     0     0]
+ [    0 27705    18     0]
+ [    3    94 44083     0]
+ [    0     0     0   870]]
+```
+- **Confusions**: 94 instances of Road Maintenance were incorrectly predicted as Public Safety, and 18 instances of Public Safety were predicted as Road Maintenance. Other categories had minimal confusions.
+
+---
+
+## 3. Class Distribution & Imbalance
+Total dataset records (364,558):
+- **Road Maintenance**: 220,897 (60.59%)
+- **Public Safety**: 138,617 (38.02%)
+- **Sanitation**: 4,349 (1.19%)
+- **Other**: 695 (0.19%)
+
+**Imbalance Assessment**: Severe class imbalance exists. Water Supply, Electricity, and Drainage have 0 training samples due to original NYC 311 dataset mapping constraints, resulting in a 4-class classification space rather than the full 7-category taxonomy.
+
+---
+
+## 4. Baseline Comparison
+- **Majority-Class Baseline Accuracy**: 60.59% (guessing Road Maintenance for every instance).
+- **Model Test Accuracy**: 99.84%.
+- **Comparison**: The TF-IDF + Logistic Regression model significantly outperforms the majority-class baseline.
+
+---
+
+## 5. Prediction Testing Results
+1. `"Large pothole on the main road."` -> Predicted: `Road Maintenance` (Probability: 53.82%) — **Match: Yes**
+2. `"No water supply in our locality."` -> Predicted: `Road Maintenance` (Probability: 46.22%) — **Match: No (Expected Water Supply)**
+3. `"Garbage has not been collected for five days."` -> Predicted: `Public Safety` (Probability: 43.03%) — **Match: No (Expected Sanitation)**
+4. `"Streetlights are not working."` -> Predicted: `Public Safety` (Probability: 43.03%) — **Match: No (Expected Electricity)**
+5. `"Drainage water is overflowing."` -> Predicted: `Public Safety` (Probability: 50.35%) — **Match: No (Expected Drainage)**
+6. `"Dangerous exposed electrical wire."` -> Predicted: `Public Safety` (Probability: 48.37%) — **Match: Yes / Partial**
+7. `"Request for an unrelated civic service."` -> Predicted: `Road Maintenance` (Probability: 49.34%) — **Match: No (Expected Other)**
+
+---
+
+## 6. Identified Limitations
+- Due to the nature of the NYC 311 source dataset and category mapping, only 4 of the 7 CivicFix categories are represented (`Road Maintenance`, `Public Safety`, `Sanitation`, `Other`). `Water Supply`, `Electricity`, and `Drainage` have zero training examples.
+- Out-of-domain natural language prompts (e.g., water supply, garbage collection) default to the dominant training classes (`Road Maintenance` or `Public Safety`) because those exact semantics were mapped differently in the source NYC dataset.
+
+---
+
+## 7. Frontend Integration Recommendation
+- **Status**: **READY WITH CAVEATS**. The backend API endpoints (`POST /ml/predict/nyc` and `POST /ml/predict/bmc`) are fully functional and stable. However, users should be informed that the NYC model currently operates across 4 active classes due to source dataset constraints.

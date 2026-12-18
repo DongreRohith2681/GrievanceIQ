@@ -1,0 +1,48 @@
+# NYC Training vs. Inference Audit Report
+
+## 1. Training Features
+- **Source Columns**: `Descriptor`, `Location Type`, `Incident Address`, `Street Name` (concatenated into a single `text` feature during preprocessing).
+- **Target Column**: `standardized_category` (mapped from `Complaint Type`).
+- **Preprocessing Pipeline**: Missing values filled with empty strings, converted to lowercase, extra whitespace removed via regex `\s+`.
+- **TF-IDF Configuration**: `TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.95, max_features=50000)`.
+
+## 2. Inference Features
+- **API Request Schema (`NYCPredictRequest`)**: Accepts a single `description` string from the user.
+- **ML Service (`ml_service.py`)**: Applies identical text cleaning (`.lower()`, whitespace normalization) and passes the transformed string directly to `vectorizer.transform([cleaned_text])`.
+- **Alignment**: Inference correctly uses the same vectorizer and text normalization pipeline as training. However, user input consists of free-form citizen descriptions, whereas training data was constructed from NYC 311 `Descriptor` + `Location Type` + `Address` fields.
+
+## 3. Data Leakage & Validation Check
+- **Target Leakage**: `Complaint Type` (the source of the target label) was excluded from features.
+- **Train/Test Split**: Performed using `train_test_split` with `test_size=0.2`, `random_state=42`, and stratification on `standardized_category`.
+- **High Accuracy (99.84%) Context**: The extremely high accuracy is driven by distinct vocabulary clustering in NYC 311 descriptors for Parking, Noise, and Traffic relative to the mapped categories, but does not generalize well to open-ended colloquial citizen descriptions.
+
+## 4. Realistic Prediction Testing Results
+1. `"Large pothole on the main road."`
+   - Predicted: `Road Maintenance` (Conf: 53.82%) | Supported: Yes | Reasonable: Yes.
+2. `"No water supply in our locality."`
+   - Predicted: `Road Maintenance` (Conf: 46.22%) | Supported: No | Reasonable: No (Expected Water Supply).
+3. `"Garbage has not been collected for five days."`
+   - Predicted: `Public Safety` (Conf: 43.03%) | Supported: No | Reasonable: No (Expected Sanitation).
+4. `"Streetlights are not working."`
+   - Predicted: `Public Safety` (Conf: 43.03%) | Supported: No | Reasonable: No (Expected Electricity).
+5. `"Drainage water is overflowing."`
+   - Predicted: `Public Safety` (Conf: 50.35%) | Supported: No | Reasonable: No (Expected Drainage).
+6. `"Dangerous exposed electrical wire."`
+   - Predicted: `Public Safety` (Conf: 48.37%) | Supported: Yes | Reasonable: Yes.
+7. `"Request for an unrelated civic service."`
+   - Predicted: `Road Maintenance` (Conf: 49.34%) | Supported: Yes / Other | Reasonable: Borderline.
+
+## 5. Category Support (Training Samples)
+- **Road Maintenance**: 220,897 samples (60.59%)
+- **Public Safety**: 138,617 samples (38.02%)
+- **Sanitation**: 4,349 samples (1.19%)
+- **Other**: 695 samples (0.19%)
+- **Water Supply**: 0 samples (Unsupported)
+- **Electricity**: 0 samples (Unsupported)
+- **Drainage**: 0 samples (Unsupported)
+
+## 6. Final Recommendation
+- **Trustworthiness of 99.84% Accuracy**: Overly optimistic due to dataset characteristics and vocabulary separability, but does not reflect robust generalization to unstructured free-form citizen text.
+- **Suitability for Citizen-Description Inference**: Not fully suitable on its own because 3 of 7 CivicFix categories are completely unsupported, and colloquial phrasing differs from NYC 311 descriptors.
+- **Feature Alignment**: Text preprocessing is aligned, but feature semantic distributions differ between training inputs and unstructured user inputs.
+- **Safe Integration Strategy**: Recommended to integrate with a **manual category override** in the UI, allowing citizens or officers to correct predictions when necessary.

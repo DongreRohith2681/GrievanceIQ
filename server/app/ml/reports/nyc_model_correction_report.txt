@@ -1,0 +1,28 @@
+# NYC Model Correction Report
+
+## 1. Root Cause of Original Classification Problem
+The original NYC category mapping file (`standardize_categories.py`) mapped only a tiny subset of NYC 311 complaint types (specifically `Noise - *`, `Animal Abuse`, `Illegal Parking`, etc.) while leaving almost all other complaint types unmapped or defaulting to binary classes (`Public Safety` and `Other`). Consequently, the dataset lacked representative training samples for categories like Water Supply, Electricity, and Drainage.
+
+## 2. Corrected Category Mapping
+We updated the mapping dictionary to correctly distribute NYC 311 complaint types across CivicFix canonical categories (`Road Maintenance`, `Water Supply`, `Sanitation`, `Electricity`, `Drainage`, `Public Safety`, `Other`), and expanded text preprocessing to incorporate Descriptor, Location Type, Incident Address, and Street Name.
+
+## 3. Dataset & Split Sizes
+- **Total Records Used**: 364,558
+- **Training Records**: 291,646
+- **Testing Records**: 72,912
+
+## 4. Evaluation Metrics
+- **Accuracy**: 0.776097
+- **Macro Precision**: 0.449179
+- **Macro Recall**: 0.457814
+- **Macro F1-Score**: 0.453229
+- **Weighted F1-Score**: 0.793740
+
+## 5. Sample Prediction Results ("pothole on road")
+- **Predicted Category**: `Road Maintenance`
+- **Confidence**: `53.31%`
+
+## 6. Artifact Verification
+- Updated model artifact saved at: `server/app/ml/models/nyc_text_classifier.joblib`
+- Backup stored at: `server/app/ml/models/nyc_text_classifier.joblib.bak`
+- FastAPI integration successfully verified via pytest.

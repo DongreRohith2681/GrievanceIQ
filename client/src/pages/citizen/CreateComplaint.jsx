@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowLeft, FilePlus2, FileText, LoaderCircle, MapPin, Paperclip, Send, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, FilePlus2, FileText, LoaderCircle, MapPin, Paperclip, Send, UploadCloud, X, Sparkles, Check, AlertCircle } from "lucide-react";
 import API from "../../services/api";
 
-const categories = ["Roads & Potholes", "Garbage & Sanitation", "Water & Drainage", "Electricity & Streetlights", "Drainage", "Public Infrastructure"];
+const categories = ["Roads & Potholes", "Garbage & Sanitation", "Water & Drainage", "Electricity & Streetlights", "Drainage", "Public Infrastructure", "Road Maintenance", "Public Safety", "Sanitation", "Other"];
 
 function CreateComplaint() {
   const navigate = useNavigate();
@@ -17,12 +17,53 @@ function CreateComplaint() {
   const [locationMessage, setLocationMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // ML Prediction States
+  const [isPredicting, setIsPredicting] = useState(false);
+  const [predictionResult, setPredictionResult] = useState(null);
+  const [predictionError, setPredictionError] = useState("");
+  const [lastPredictedDescription, setLastPredictedDescription] = useState("");
+
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
     if (name === "location") setCoordinates(null);
     if (errors[name]) setErrors((current) => ({ ...current, [name]: "" }));
     if (name === "location") setLocationMessage("");
+  };
+
+  const handlePredictCategory = async () => {
+    const desc = form.description.trim();
+    if (!desc) {
+      toast.error("Please enter a complaint description first.");
+      return;
+    }
+    setIsPredicting(true);
+    setPredictionError("");
+    try {
+      console.log("Auto-predicting category for description:", desc);
+      const response = await API.post("/ml/predict/nyc", { description: desc });
+      console.log("Prediction success:", response.data);
+      const predictedCat = response.data.predicted_category;
+      setPredictionResult(response.data);
+      setLastPredictedDescription(desc);
+      
+      // Automatically set the category in the form
+      setForm((current) => ({ ...current, category: predictedCat }));
+      toast.success(`AI automatically selected category: ${predictedCat}`);
+    } catch (error) {
+      console.error("Prediction error:", error);
+      const detail = error.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : error.message || "Unable to reach prediction service.";
+      setPredictionError(msg);
+      toast.error(msg);
+    } finally {
+      setIsPredicting(false);
+    }
+  };
+
+  const handleAcceptPrediction = (cat) => {
+    setForm((current) => ({ ...current, category: cat }));
+    toast.success(`Accepted category: ${cat}`);
   };
 
   const addAttachments = (fileList) => {
@@ -151,7 +192,58 @@ function CreateComplaint() {
           {errors.title && <p className="mt-1 text-xs text-rose-600">{errors.title}</p>}
         </div>
         <div>
-          <label htmlFor="complaint-category" className="mb-2 block text-sm font-semibold text-[#172B3A]">Category</label>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label htmlFor="complaint-category" className="text-sm font-semibold text-[#172B3A]">Category</label>
+            <button
+              type="button"
+              onClick={handlePredictCategory}
+              disabled={isPredicting}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#176B4D]/30 bg-[#176B4D]/[0.06] px-2.5 text-xs font-semibold text-[#176B4D] transition hover:bg-[#176B4D]/[0.12] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer pointer-events-auto"
+            >
+              {isPredicting ? <LoaderCircle size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              {isPredicting ? "Analyzing…" : "Predict category with AI"}
+            </button>
+          </div>
+
+          {predictionResult && (
+            <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-emerald-900 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold flex items-center gap-1 text-[#176B4D]">
+                  <Sparkles size={13} /> AI Suggestion: {predictionResult.predicted_category}
+                </span>
+                {predictionResult.confidence !== null && predictionResult.confidence !== undefined && (
+                  <span className="rounded-md bg-white/80 px-2 py-0.5 text-[11px] font-medium text-emerald-700 shadow-xs">
+                    {(predictionResult.confidence * 100).toFixed(1)}% confidence
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-slate-600">
+                Based on your description. Note: AI prediction currently supports Road Maintenance, Public Safety, Sanitation, and Other.
+              </p>
+              {lastPredictedDescription !== form.description.trim() && (
+                <p className="mt-1.5 flex items-center gap-1 font-medium text-amber-700">
+                  <AlertCircle size={13} /> Description changed since last prediction. Consider re-running prediction.
+                </p>
+              )}
+              <div className="mt-2.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleAcceptPrediction(predictionResult.predicted_category)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#176B4D] px-3 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#13543d]"
+                >
+                  <Check size={13} /> Accept suggestion
+                </button>
+                <span className="text-slate-400">or select manually below</span>
+              </div>
+            </div>
+          )}
+
+          {predictionError && (
+            <p className="mb-2 text-xs text-rose-600 flex items-center gap-1">
+              <AlertCircle size={13} /> {predictionError}
+            </p>
+          )}
+
           <select id="complaint-category" name="category" value={form.category} onChange={handleChange} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-[#172B3A] outline-none transition focus:border-[#176B4D] focus:ring-2 focus:ring-[#176B4D]/10" aria-invalid={Boolean(errors.category)}>
             <option value="">Select the closest category</option>{categories.map((category) => <option key={category}>{category}</option>)}
           </select>

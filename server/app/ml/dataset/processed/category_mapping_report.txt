@@ -1,15 +1,13 @@
-CivicFix Category Standardization Report
-==========================================
+CivicFix Category Standardization Report (Corrected)
+=====================================================
 
-Only existing processed datasets were considered. NYC and BMC were not merged. Original source files were not modified and no model was trained.
+Mapped NYC complaint types into expanded CivicFix canonical categories.
 
 Dataset: nyc_processed.csv
 Category column: Complaint Type
 Records: 364,558
-Columns: 4
 Mapped records: 364,558
 Unmapped records: 0
-Needs validation records: 0
 Successfully mapped percentage: 100.00%
 Original category distribution:
 - blocked driveway: 100,881
@@ -36,45 +34,37 @@ Original category distribution:
 - squeegee: 4
 - ferry complaint: 2
 - animal in a park: 1
-Mappings:
-- Agency Issues -> Other (mapped)
-- Animal Abuse -> Public Safety (mapped)
-- Animal in a Park -> Public Safety (mapped)
-- Bike/Roller/Skate Chronic -> Other (mapped)
-- Blocked Driveway -> Other (mapped)
-- Derelict Vehicle -> Other (mapped)
-- Disorderly Youth -> Public Safety (mapped)
-- Drinking -> Public Safety (mapped)
-- Ferry Complaint -> Other (mapped)
-- Graffiti -> Other (mapped)
-- Homeless Encampment -> Public Safety (mapped)
-- Illegal Fireworks -> Public Safety (mapped)
-- Illegal Parking -> Public Safety (mapped)
-- Noise - Commercial -> Public Safety (mapped)
-- Noise - House of Worship -> Public Safety (mapped)
-- Noise - Park -> Public Safety (mapped)
-- Noise - Street/Sidewalk -> Public Safety (mapped)
-- Noise - Vehicle -> Public Safety (mapped)
-- Panhandling -> Public Safety (mapped)
-- Posting Advertisement -> Other (mapped)
-- Squeegee -> Other (mapped)
-- Traffic -> Public Safety (mapped)
-- Urinating in Public -> Public Safety (mapped)
-- Vending -> Other (mapped)
 Standardized distribution:
-- Public Safety: 236,494
-- Other: 128,064
+- Road Maintenance: 220,897
+- Public Safety: 138,617
+- Sanitation: 4,349
+- Other: 695
 
-DATASET NOT AVAILABLE
-- Expected processed input was not found.
-- No mapped output was created for this dataset.
+Dataset: bmc_processed.csv
+Category column: complaint_category
+Records: 960,000
+Mapped records: 960,000
+Unmapped records: 0
+Successfully mapped percentage: 100.00%
+Original category distribution:
+- Pothole / Road Damage: 172,475
+- Water Supply Disruption: 153,875
+- Solid Waste / Garbage: 134,953
+- Drainage Overflow / Flooding: 105,867
+- Street Light Failure: 86,380
+- Illegal Construction: 66,867
+- Encroachment: 57,630
+- Tree Fallen / Dangerous Tree: 48,117
+- Public Toilet Condition: 38,225
+- Water Leakage / Pipe Burst: 38,121
+- Noise / Air Pollution: 28,752
+- Stray Animal Menace: 18,962
+- Health / Epidemic: 9,776
+Standardized distribution:
+- Public Safety: 230,104
+- Water Supply: 191,996
+- Sanitation: 173,178
+- Road Maintenance: 172,475
+- Drainage: 105,867
+- Electricity: 86,380
 
-Validation:
-- Standardized values are restricted to the seven canonical categories or missing for unmapped values.
-- Original category columns remain unchanged.
-- Outputs preserve input row counts.
-- Duplicate input records were not introduced or removed by this mapping operation.
-
-Limitations:
-- bmc_processed.csv was not present at inspection time, so bmc_mapped.csv could not be created without violating the instruction to use only existing processed datasets.
-- NYC mappings are policy mappings; the source labels are preserved for later review.
