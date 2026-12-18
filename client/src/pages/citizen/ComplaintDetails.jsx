@@ -4,6 +4,8 @@ import toast from "react-hot-toast";
 import API from "../../services/api";
 import { ArrowLeft, CalendarDays, MapPin, Tag } from "lucide-react";
 import { formatComplaintDate } from "../../data/citizenDashboard";
+import ActivityTimeline from "../../components/complaints/ActivityTimeline";
+import { getComplaintActivities } from "../../services/complaints";
 
 const statusTones = {
   Submitted: "bg-amber-50 text-amber-700",
@@ -20,14 +22,24 @@ function ComplaintDetails() {
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [history, setHistory] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [loadingActivities, setLoadingActivities] = useState(true);
 
   useEffect(() => {
-    Promise.all([API.get(`/complaints/${complaintId}`), API.get(`/complaints/${complaintId}/history`)]).then(([complaintResponse, historyResponse]) => {
+    Promise.all([
+      API.get(`/complaints/${complaintId}`),
+      API.get(`/complaints/${complaintId}/history`),
+      getComplaintActivities(complaintId).catch(() => [])
+    ]).then(([complaintResponse, historyResponse, activityList]) => {
         setComplaint(complaintResponse.data);
         setHistory(historyResponse.data);
+        setActivities(activityList);
       })
       .catch((error) => toast.error(error.response?.data?.detail || "Complaint not found."))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        setLoadingActivities(false);
+      });
   }, [complaintId]);
 
   if (loading) return <p className="py-12 text-center text-sm text-slate-500">Loading complaint...</p>;
@@ -53,7 +65,11 @@ function ComplaintDetails() {
             <div className="flex items-start gap-3 rounded-xl border border-slate-100 p-4 sm:col-span-2"><MapPin size={17} className="mt-0.5 text-[#176B4D]" /><div><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Location</p><p className="mt-1 text-sm font-medium text-[#172B3A]">{complaint.location}</p>{complaint.coordinates && <><a href={`https://www.openstreetmap.org/?mlat=${complaint.coordinates.latitude}&mlon=${complaint.coordinates.longitude}#map=17/${complaint.coordinates.latitude}/${complaint.coordinates.longitude}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-[#176B4D] hover:underline">View selected area on OpenStreetMap</a></>}</div></div>
           </div>
           <section><h2 className="text-sm font-semibold text-[#172B3A]">Description</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{complaint.description || "No additional description was provided."}</p></section>
-          <section className="rounded-xl border border-[#176B4D]/15 bg-[#176B4D]/[0.04] p-4"><h2 className="text-sm font-semibold text-[#102C46]">Status timeline</h2><div className="mt-4 space-y-3">{history.length ? history.map((event, index) => <div key={`${event.created_at}-${index}`} className="rounded-lg border border-white/70 p-3 text-xs"><p className="font-semibold text-[#176B4D]">{event.previous_status} → {event.new_status}</p><p className="mt-1 text-slate-500">{event.updated_by} · {new Date(event.created_at).toLocaleString()}</p>{event.remarks && <p className="mt-1 text-slate-600">{event.remarks}</p>}</div>) : <p className="text-xs text-slate-500">No status changes have been recorded yet.</p>}</div></section>
+          
+          <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-5">
+            <h2 className="text-sm font-bold text-[#102C46] mb-4">Complaint Activity Timeline</h2>
+            <ActivityTimeline activities={activities} loading={loadingActivities} />
+          </section>
         </div>
       </article>
       <p className="text-center text-xs text-slate-400">Status information is updated by the CivicFix review team.</p>

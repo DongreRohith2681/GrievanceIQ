@@ -18,3 +18,10 @@ export const getAdminAssignmentHistory = async (complaintId) => (await API.get(`
 export const getAdminUsers = async (params) => (await API.get(usersPath, { params })).data;
 export const getAdminUser = async (userId) => (await API.get(`${usersPath}/${userId}`)).data;
 export const updateAdminComplaintDepartment = async (complaintId, payload) => (await API.patch(`${complaintsPath}/${complaintId}/department`, payload)).data;
+export const updateAdminComplaintPriority = async (complaintId, payload) => (await API.patch(`${complaintsPath}/${complaintId}/priority`, payload)).data;
+const analyticsPath = "/admin/analytics";
+export const getAdminAnalyticsSummary = async () => (await API.get(`${analyticsPath}/summary`)).data;
+export const getAdminDepartmentDistribution = async () => (await API.get(`${analyticsPath}/department-distribution`)).data;
+export const getAdminResolutionPerformance = async () => (await API.get(`${analyticsPath}/resolution-performance`)).data;
+export const getAdminOfficerPerformance = async () => (await API.get(`${analyticsPath}/officer-performance`)).data;
+export const getAdminAnalyticsMonthlyTrends = async (monthsCount = 6) => (await API.get(`${analyticsPath}/monthly-trends?months_count=${monthsCount}`)).data;

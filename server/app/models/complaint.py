@@ -25,6 +25,7 @@ class Complaint(Base):
 
     user = relationship("User", back_populates="complaints")
     status_history = relationship("ComplaintStatusHistory", back_populates="complaint", cascade="all, delete-orphan", order_by="ComplaintStatusHistory.created_at")
+    activities = relationship("ComplaintActivity", back_populates="complaint", cascade="all, delete-orphan", order_by="ComplaintActivity.created_at.asc()")
 
     @property
     def department_name(self) -> str:

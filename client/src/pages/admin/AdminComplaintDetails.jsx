@@ -2,16 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ImageOff, Building2 } from "lucide-react";
 import toast from "react-hot-toast";
+import ActivityTimeline from "../../components/complaints/ActivityTimeline";
+import { getComplaintActivities } from "../../services/complaints";
 import {
   assignAdminComplaint,
   getAdminComplaint,
   getAdminComplaintHistory,
   getAdminOfficers,
   updateAdminComplaintStatus,
-  updateAdminComplaintDepartment
+  updateAdminComplaintDepartment,
+  updateAdminComplaintPriority
 } from "../../services/admin";
 
 const statuses = ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Rejected"];
+const priorities = ["Low", "Normal", "Medium", "High", "Critical"];
 const departments = [
   "Roads & Infrastructure Department",
   "Water Supply & Sewage Board",
@@ -25,9 +29,12 @@ function AdminComplaintDetails() {
   const { complaintId } = useParams();
   const [complaint, setComplaint] = useState(null);
   const [history, setHistory] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [loadingActivities, setLoadingActivities] = useState(true);
   const [officers, setOfficers] = useState([]);
   const [officerId, setOfficerId] = useState("");
   const [status, setStatus] = useState("");
+  const [priority, setPriority] = useState("");
   const [departmentName, setDepartmentName] = useState("");
   const [remarks, setRemarks] = useState("");
   const [saving, setSaving] = useState(false);
@@ -35,19 +42,25 @@ function AdminComplaintDetails() {
 
   const load = useCallback(async () => {
     try {
-      const [item, events, officerData] = await Promise.all([
+      setLoadingActivities(true);
+      const [item, events, officerData, activityList] = await Promise.all([
         getAdminComplaint(complaintId),
         getAdminComplaintHistory(complaintId),
-        getAdminOfficers()
+        getAdminOfficers(),
+        getComplaintActivities(complaintId).catch(() => [])
       ]);
       setComplaint(item);
       setStatus(item.status);
+      setPriority(item.priority || "Normal");
       setDepartmentName(item.department_name || "General Municipal Services");
       setHistory(events || []);
+      setActivities(activityList || []);
       setOfficers(officerData.items || []);
       setOfficerId(item.department_id ? String(item.department_id) : "");
     } catch (err) {
       toast.error(err.response?.data?.detail || "Unable to load complaint details.");
+    } finally {
+      setLoadingActivities(false);
     }
   }, [complaintId]);
 
@@ -63,6 +76,9 @@ function AdminComplaintDetails() {
           department_name: departmentName,
           remarks: remarks || null
         });
+      }
+      if (priority !== (complaint.priority || "Normal")) {
+        await updateAdminComplaintPriority(complaintId, { priority });
       }
       if (status !== complaint.status || remarks) {
         await updateAdminComplaintStatus(complaintId, {
@@ -195,7 +211,17 @@ function AdminComplaintDetails() {
             </select>
           </div>
 
-          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_2fr_auto]">
+            <select
+              value={priority}
+              onChange={(event) => setPriority(event.target.value)}
+              className="h-10 rounded-lg border bg-white px-3 text-sm text-[#172B3A] outline-none"
+            >
+              {priorities.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -218,6 +244,7 @@ function AdminComplaintDetails() {
               disabled={
                 saving ||
                 (status === complaint.status &&
+                  priority === (complaint.priority || "Normal") &&
                   officerId === (complaint.department_id ? String(complaint.department_id) : "") &&
                   departmentName === complaint.department_name &&
                   !remarks)
@@ -248,27 +275,10 @@ function AdminComplaintDetails() {
           <p className="mt-1 text-sm leading-relaxed text-slate-700 whitespace-pre-wrap">{complaint.description}</p>
         </div>
 
-        {/* Status History */}
-        <div>
-          <h2 className="text-sm font-bold text-[#102C46] mb-2">History & Activity Log</h2>
-          {history.length === 0 ? (
-            <p className="text-xs text-slate-500 italic">No status updates recorded yet.</p>
-          ) : (
-            <div className="space-y-2 border-t pt-2">
-              {history.map((h, i) => (
-                <div key={i} className="text-xs text-slate-600 flex justify-between border-b pb-1.5 pt-1">
-                  <div>
-                    <span className="font-semibold text-[#172B3A]">{h.previous_status} → {h.new_status}</span>
-                    {h.remarks && <p className="text-slate-500 mt-0.5">{h.remarks}</p>}
-                  </div>
-                  <div className="text-right text-[11px] text-slate-400">
-                    <p>{h.updated_by}</p>
-                    <p>{new Date(h.created_at).toLocaleString()}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        {/* Activity Timeline */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-5">
+          <h2 className="text-sm font-bold text-[#102C46] mb-4">Complaint Activity Timeline</h2>
+          <ActivityTimeline activities={activities} loading={loadingActivities} />
         </div>
       </article>
     </div>

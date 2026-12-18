@@ -9,6 +9,7 @@ from app.models.complaint_history import ComplaintStatusHistory
 from app.models.user import User
 from app.schemas.status_schema import OfficerStatusUpdate
 from app.utils.dependencies import require_officer
+from app.services.activity_service import record_activity
 
 router = APIRouter(prefix="/officer", tags=["Officer"])
 
@@ -91,9 +92,37 @@ def update_status(complaint_id: str, update: OfficerStatusUpdate, db: Session = 
         raise HTTPException(status_code=422, detail="Resolution notes are required")
     if item.status != update.status:
         db.add(ComplaintStatusHistory(complaint_id=item.id, previous_status=item.status, new_status=update.status, updated_by=officer.id, remarks=update.remarks))
+        prev_st = item.status
         item.status = update.status
+        
+        act_type = "STATUS_CHANGED"
+        if update.status == "Resolved":
+            act_type = "COMPLAINT_RESOLVED"
+            
+        desc = f"Officer updated status from '{prev_st}' to '{update.status}'."
+        if update.remarks:
+            desc += f" Remarks: {update.remarks}"
+            
+        record_activity(
+            db=db,
+            complaint_id=item.id,
+            activity_type=act_type,
+            description=desc,
+            previous_value=prev_st,
+            new_value=update.status,
+            user=officer
+        )
     elif update.remarks:
         db.add(ComplaintStatusHistory(complaint_id=item.id, previous_status=item.status, new_status=item.status, updated_by=officer.id, remarks=update.remarks))
+        record_activity(
+            db=db,
+            complaint_id=item.id,
+            activity_type="STATUS_CHANGED",
+            description=f"Officer progress update: {update.remarks}",
+            previous_value=item.status,
+            new_value=item.status,
+            user=officer
+        )
     try:
         db.commit()
         db.refresh(item)

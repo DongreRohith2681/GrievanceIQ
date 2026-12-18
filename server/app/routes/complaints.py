@@ -12,6 +12,7 @@ from app.models.complaint_history import ComplaintStatusHistory
 from app.models.user import User
 from app.schemas.complaint_schema import ComplaintCreate, ComplaintResponse, ComplaintUpdate
 from app.utils.dependencies import get_current_user
+from app.services.activity_service import record_activity
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
@@ -43,6 +44,15 @@ def create_complaint(payload: ComplaintCreate, db: Session = Depends(get_db), us
     try:
         db.commit()
         db.refresh(complaint)
+        record_activity(
+            db=db,
+            complaint_id=complaint.id,
+            activity_type="COMPLAINT_SUBMITTED",
+            description=f"Complaint submitted by citizen under category '{complaint.category}' with priority '{complaint.priority}'.",
+            new_value=complaint.status,
+            user=user
+        )
+        db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Complaint reference conflict") from exc
@@ -102,6 +112,37 @@ def complaint_history(complaint_id: str, db: Session = Depends(get_db), user: Us
     ensure_access(complaint, user)
     rows = db.query(ComplaintStatusHistory, User.full_name).join(User, ComplaintStatusHistory.updated_by == User.id).filter(ComplaintStatusHistory.complaint_id == complaint.id).order_by(ComplaintStatusHistory.created_at.asc()).all()
     return [{"previous_status": item.previous_status, "new_status": item.new_status, "updated_by": name, "remarks": item.remarks, "created_at": item.created_at} for item, name in rows]
+
+
+@router.get("/{complaint_id}/activities")
+def get_complaint_activities(complaint_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    complaint = find_complaint(complaint_id, db)
+    if user.role == "citizen" and complaint.user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot access activities for this complaint")
+    elif user.role == "officer" and complaint.department_id != user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot access activities for this complaint")
+    
+    from app.models.complaint_activity import ComplaintActivity
+    activities = (
+        db.query(ComplaintActivity, User.full_name)
+        .outerjoin(User, ComplaintActivity.performed_by_id == User.id)
+        .filter(ComplaintActivity.complaint_id == complaint.id)
+        .order_by(ComplaintActivity.created_at.asc())
+        .all()
+    )
+    return [
+        {
+            "id": act.id,
+            "activity_type": act.activity_type,
+            "description": act.description,
+            "previous_value": act.previous_value,
+            "new_value": act.new_value,
+            "performed_by_name": name or (act.performed_by_role.capitalize() if act.performed_by_role else "System"),
+            "performed_by_role": act.performed_by_role or "System",
+            "created_at": act.created_at,
+        }
+        for act, name in activities
+    ]
 
 
 @router.put("/{complaint_id}", response_model=ComplaintResponse)
