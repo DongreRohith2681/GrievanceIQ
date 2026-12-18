@@ -19,11 +19,17 @@ class Complaint(Base):
     priority: Mapped[str] = mapped_column(String(20), nullable=False, default="Normal")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="Submitted")
     department_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    assigned_department: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 
     user = relationship("User", back_populates="complaints")
     status_history = relationship("ComplaintStatusHistory", back_populates="complaint", cascade="all, delete-orphan", order_by="ComplaintStatusHistory.created_at")
+
+    @property
+    def department_name(self) -> str:
+        from app.services.workflow_service import CATEGORY_DEPT_MAP
+        return self.assigned_department or CATEGORY_DEPT_MAP.get(self.category, "General Municipal Services")
 
     @property
     def image_url(self) -> str | None:

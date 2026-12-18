@@ -10,6 +10,8 @@ from app.models.complaint_history import ComplaintStatusHistory
 from app.models.assignment_history import ComplaintAssignmentHistory
 from app.schemas.status_schema import StatusUpdate
 from app.schemas.assignment_schema import AssignmentUpdate
+from app.schemas.department_schema import DepartmentUpdate
+from app.services.workflow_service import CATEGORY_DEPT_MAP
 from app.models.user import User
 from app.utils.dependencies import require_admin
 
@@ -22,9 +24,11 @@ def complaint_payload(complaint: Complaint, citizen: User) -> dict:
         "title": complaint.title,
         "description": complaint.description,
         "category": complaint.category,
+        "priority": complaint.priority or "Normal",
         "status": complaint.status,
         "location": complaint.location,
         "department_id": complaint.department_id,
+        "department_name": complaint.assigned_department or CATEGORY_DEPT_MAP.get(complaint.category, "General Municipal Services"),
         "image_url": complaint.image_url,
         "created_at": complaint.created_at,
         "updated_at": complaint.updated_at,
@@ -147,3 +151,45 @@ def get_history(complaint_id: str, db: Session = Depends(get_db), _admin: User =
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
     rows = db.query(ComplaintStatusHistory, User.full_name).join(User, ComplaintStatusHistory.updated_by == User.id).filter(ComplaintStatusHistory.complaint_id == complaint.id).order_by(ComplaintStatusHistory.created_at.desc()).all()
     return [{"previous_status": item.previous_status, "new_status": item.new_status, "updated_by": name, "remarks": item.remarks, "created_at": item.created_at} for item, name in rows]
+
+
+@router.patch("/{complaint_id}/department")
+def update_department(complaint_id: str, payload: DepartmentUpdate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    complaint = db.query(Complaint).filter(Complaint.complaint_id == complaint_id).first()
+    if complaint is None:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found")
+    
+    valid_departments = set(CATEGORY_DEPT_MAP.values())
+    if payload.department_name not in valid_departments:
+        from fastapi import HTTPException, status
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Invalid department name. Valid departments: {list(valid_departments)}")
+    
+    old_dept = complaint.assigned_department or CATEGORY_DEPT_MAP.get(complaint.category, "General Municipal Services")
+    new_dept = payload.department_name
+    
+    if old_dept != new_dept:
+        complaint.assigned_department = new_dept
+        # If complaint was assigned to an officer, clearing officer assignment on department change for review safety
+        if complaint.department_id is not None:
+            db.add(ComplaintAssignmentHistory(complaint_id=complaint.id, previous_officer_id=complaint.department_id, new_officer_id=None, department_id=None, assigned_by=admin.id))
+            complaint.department_id = None
+        
+        # Record status/history note if remarks provided
+        history_remarks = f"Department changed from '{old_dept}' to '{new_dept}'."
+        if payload.remarks:
+            history_remarks += f" Remarks: {payload.remarks}"
+        
+        db.add(ComplaintStatusHistory(
+            complaint_id=complaint.id,
+            previous_status=complaint.status,
+            new_status=complaint.status,
+            updated_by=admin.id,
+            remarks=history_remarks
+        ))
+    
+    db.commit()
+    db.refresh(complaint)
+        
+    citizen = db.query(User).filter(User.id == complaint.user_id).first()
+    return complaint_payload(complaint, citizen)

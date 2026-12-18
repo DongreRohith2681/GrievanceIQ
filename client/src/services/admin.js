@@ -17,4 +17,4 @@ export const getAdminComplaintHistory = async (complaintId) => (await API.get(`$
 export const getAdminAssignmentHistory = async (complaintId) => (await API.get(`${complaintsPath}/${complaintId}/assignment-history`)).data;
 export const getAdminUsers = async (params) => (await API.get(usersPath, { params })).data;
 export const getAdminUser = async (userId) => (await API.get(`${usersPath}/${userId}`)).data;
-export const updateAdminUserRole = async (userId, role) => (await API.patch(`${usersPath}/${userId}/role`, { role })).data;
+export const updateAdminComplaintDepartment = async (complaintId, payload) => (await API.patch(`${complaintsPath}/${complaintId}/department`, payload)).data;

@@ -32,6 +32,8 @@ class ComplaintResponse(BaseModel):
     priority: str
     status: str
     department_id: int | None
+    assigned_department: str | None = None
+    department_name: str | None = None
     image_url: str | None = None
     created_at: datetime
     updated_at: datetime
