@@ -7,7 +7,7 @@ Input features: year, month, is_monsoon_season, complaint_time_of_day, ward_code
 Encoded feature count: 101
 Target: standardized_category
 Algorithm: OneHotEncoder + optimized Random Forest
-Training duration seconds: 199.86
+Training duration seconds: 143.97
 Accuracy: 0.205090
 Precision (macro): 0.201102
 Recall (macro): 0.201141
