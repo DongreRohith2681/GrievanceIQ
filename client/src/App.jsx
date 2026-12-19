@@ -22,6 +22,7 @@ import AdminUserDetails from "./pages/admin/AdminUserDetails";
 import AdminOfficers from "./pages/admin/AdminOfficers";
 import AdminReports from "./pages/admin/AdminReports";
 import AdminSettings from "./pages/admin/AdminSettings";
+import OfficerPerformanceDashboard from "./pages/admin/OfficerPerformanceDashboard";
 
 function App() {
   return (
@@ -58,6 +59,7 @@ function App() {
             <Route path="officers" element={<AdminOfficers />} />
             <Route path="reports" element={<AdminReports />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="officer-performance" element={<OfficerPerformanceDashboard />} />
           </Route>
         </Route>
       </Routes>
