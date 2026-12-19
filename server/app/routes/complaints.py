@@ -10,9 +10,17 @@ from app.database import get_db
 from app.models.complaint import Complaint
 from app.models.complaint_history import ComplaintStatusHistory
 from app.models.user import User
-from app.schemas.complaint_schema import ComplaintCreate, ComplaintResponse, ComplaintUpdate
+from app.schemas.complaint_schema import (
+    ComplaintCreate,
+    ComplaintResponse,
+    ComplaintUpdate,
+    DuplicateCheckRequest,
+    DuplicateComplaintItem,
+    ReopenRequest,
+)
 from app.utils.dependencies import get_current_user
 from app.services.activity_service import record_activity
+from app.services.duplicate_service import find_similar_complaints
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
 
@@ -157,6 +165,63 @@ def update_complaint(complaint_id: str, payload: ComplaintUpdate, db: Session = 
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrative fields require admin access")
     for key, value in changes.items():
         setattr(complaint, key, value)
+    db.commit()
+    db.refresh(complaint)
+    return complaint
+
+
+@router.post("/check-duplicates", response_model=list[DuplicateComplaintItem])
+def check_duplicates(
+    payload: DuplicateCheckRequest,
+    db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
+):
+    """
+    Search for similar civic complaints using text normalization, TF-IDF, and cosine similarity.
+    Exposes only non-PII, public municipal fields (no citizen name, email, or private contact).
+    """
+    return find_similar_complaints(
+        db=db,
+        description=payload.description,
+        title=payload.title,
+        category=payload.category,
+    )
+
+
+@router.post("/{complaint_id}/reopen-request", response_model=ComplaintResponse)
+def request_reopen(
+    complaint_id: str,
+    payload: ReopenRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    complaint = find_complaint(complaint_id, db)
+    if user.role != "admin" and complaint.user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only request reopening for your own complaints")
+
+    if complaint.status not in ("Resolved", "Closed"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Cannot request reopening for complaint with status '{complaint.status}'. Only Resolved or Closed complaints can be reopened.",
+        )
+
+    if complaint.reopen_requested:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A reopening request is already pending review for this complaint.",
+        )
+
+    complaint.reopen_requested = True
+    complaint.reopen_reason = payload.reason
+
+    record_activity(
+        db=db,
+        complaint_id=complaint.id,
+        activity_type="COMPLAINT_REOPEN_REQUESTED",
+        description=f"Citizen requested complaint reopening. Reason: {payload.reason}",
+        new_value="Reopen Requested",
+        user=user,
+    )
     db.commit()
     db.refresh(complaint)
     return complaint

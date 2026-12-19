@@ -19,6 +19,8 @@ export const getAdminUsers = async (params) => (await API.get(usersPath, { param
 export const getAdminUser = async (userId) => (await API.get(`${usersPath}/${userId}`)).data;
 export const updateAdminComplaintDepartment = async (complaintId, payload) => (await API.patch(`${complaintsPath}/${complaintId}/department`, payload)).data;
 export const updateAdminComplaintPriority = async (complaintId, payload) => (await API.patch(`${complaintsPath}/${complaintId}/priority`, payload)).data;
+export const escalateAdminComplaint = async (complaintId, payload) => (await API.post(`${complaintsPath}/${complaintId}/escalate`, payload || {})).data;
+export const approveAdminReopen = async (complaintId, payload) => (await API.post(`${complaintsPath}/${complaintId}/reopen-approval`, payload)).data;
 const analyticsPath = "/admin/analytics";
 export const getAdminAnalyticsSummary = async () => (await API.get(`${analyticsPath}/summary`)).data;
 export const getAdminDepartmentDistribution = async () => (await API.get(`${analyticsPath}/department-distribution`)).data;
